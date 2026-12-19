@@ -7,7 +7,7 @@ import { SalesPanel } from './SalesPanel';
 import './admin.css';
 
 type Variant = { id: string; color: string | null; size: string | null; stock_quantity: number; price_minor: number; currency: string; active: boolean; products: { name: string } | null };
-type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status' | 'convert_order_to_sale';
+type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status' | 'convert_order_to_sale' | 'set_product_photos' | 'set_product_publication';
 type Pending = { id: string; actor: string; name: OperationName; args: Record<string, unknown>; description: string };
 const pendingKey = 'rocha-admin-pending-v1';
 function readPending(): Pending | null { try { const value = localStorage.getItem(pendingKey); return value ? JSON.parse(value) as Pending : null; } catch { return null; } }
@@ -50,9 +50,9 @@ export function AdminApp() {
       localStorage.setItem(pendingKey, JSON.stringify(operation)); setPending(operation);
       const isInventoryOperation = operation.name === 'adjust_inventory' || operation.name === 'register_quick_sale' || operation.name === 'convert_order_to_sale';
       const { error } = await adminClient.rpc(operation.name, isInventoryOperation ? { ...operation.args, p_request_id: operation.id } : operation.args);
-      if (error && operation.name === 'set_order_status' && error.code === '40001') {
+      if (error && ['set_order_status', 'set_product_photos', 'set_product_publication'].includes(operation.name) && error.code === '40001') {
         localStorage.removeItem(pendingKey); setPending(null); setCatalogVersion(value => value + 1);
-        setMessage('El estado de la solicitud cambió. Actualizamos la lista para que revises el estado actual.'); return;
+        setMessage('Los datos cambiaron en otra sesión. Actualizamos la información para que la revises antes de volver a intentarlo.'); return;
       }
       if (error) { setMessage('No se confirmó la operación. Puedes reintentarla con la misma referencia; verifica permisos, datos y conexión.'); return; }
       localStorage.removeItem(pendingKey); setPending(null); setMessage('Operación registrada correctamente.'); setCatalogVersion(value => value + 1); await refresh();

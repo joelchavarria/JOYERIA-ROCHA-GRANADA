@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminClient } from './client';
 import { displayMinor, minorInteger, parseMinor } from './money';
+import { ProductPhotos } from './ProductPhotos';
 
 type Product = { id: string; name: string; slug: string; description: string; material: string | null; category_id: string | null; featured: boolean; status: string };
 type Variant = { id: string; product_id: string; sku: string | null; color: string | null; size: string | null; price_minor: number; currency: string; made_to_order: boolean; active: boolean };
-type Start = (name: 'save_product' | 'save_variant', args: Record<string, unknown>, description: string) => void;
+type Start = (name: 'save_product' | 'save_variant' | 'set_product_photos' | 'set_product_publication', args: Record<string, unknown>, description: string) => void;
 type Props = { online: boolean; busy: boolean; start: Start; version: number };
 
 function variantName(item: Variant) { return [item.color, item.size, item.sku].filter(Boolean).join(' · ') || 'Sin color ni talla'; }
@@ -51,5 +52,6 @@ export function CatalogManager({ online, busy, start, version }: Props) {
     <label>Producto<select value={productId} onChange={event => chooseProduct(event.target.value)}><option value="">Crear producto nuevo</option>{products.map(item => <option key={item.id} value={item.id}>{item.name} · {item.status === 'draft' ? 'Borrador' : item.status === 'published' ? 'Publicado' : 'Archivado'}</option>)}</select></label>
     <form onSubmit={saveProduct}><h3>{productId ? 'Editar producto' : 'Crear borrador'}</h3><label>Nombre<input value={name} maxLength={200} required onChange={e => setName(e.target.value)} /></label><label>Dirección corta<input value={slug} onChange={e => setSlug(e.target.value)} placeholder="Se genera a partir del nombre" /></label><label>Descripción<textarea value={description} onChange={e => setDescription(e.target.value)} /></label><label>Material<input value={material} onChange={e => setMaterial(e.target.value)} /></label><label><span><input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)} /> Destacado</span></label><button disabled={!online || busy}>Guardar producto</button></form>
     {productId && <form onSubmit={saveVariant}><h3>Variante</h3><label>Elegir variante<select value={variantId} onChange={event => chooseVariant(event.target.value)}><option value="">Crear variante nueva</option>{variants.filter(item => item.product_id === productId).map(item => <option key={item.id} value={item.id}>{variantName(item)}</option>)}</select></label><label>Referencia o SKU<input value={sku} onChange={e => setSku(e.target.value)} /></label><label>Color<input value={color} onChange={e => setColor(e.target.value)} /></label><label>Talla<input value={size} onChange={e => setSize(e.target.value)} /></label><label>Precio<input inputMode="decimal" required value={price} onChange={e => setPrice(e.target.value)} placeholder="0.00" /></label><label>Moneda<input required minLength={3} maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label><label><span><input type="checkbox" checked={madeToOrder} onChange={e => setMadeToOrder(e.target.checked)} /> Disponible por encargo</span></label><label><span><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} /> Variante activa</span></label><p>Una variante nueva inicia sin existencias; puedes registrar entradas en Inventario.</p><button disabled={!online || busy}>Guardar variante</button></form>}
+    {products.filter(item => item.id === productId).map(item => <ProductPhotos key={item.id} productId={item.id} productName={item.name} status={item.status} hasActiveVariant={variants.some(v => v.product_id === item.id && v.active)} online={online} busy={busy} version={version} start={start} />)}
   </section>;
 }
