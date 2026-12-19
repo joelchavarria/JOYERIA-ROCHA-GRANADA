@@ -32,3 +32,19 @@ Prueba aislada adicional:
 ```sh
 PGLITE_MODULE=/tmp/joyeria-pg-validation/node_modules/@electric-sql/pglite/dist/index.js node supabase/tests/catalog-operations.mjs
 ```
+
+## Solicitud web y seguimiento (preparación, sin acceso público)
+
+La migración `202612190004_order_operations.sql` añade `create_order_request(p_request_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_notes text, p_lines jsonb)`. Está concedida exclusivamente a `service_role`; **no debe invocarse directamente desde el navegador**, ni debe exponerse esa clave. Debe existir un backend que verifique Turnstile y limite tasa/abuso por múltiples señales antes de invocarla, minimice y proteja los datos personales, maneje errores sin filtrar detalles, y devuelva únicamente el resultado necesario. Aún no existe ese backend ni se han configurado las protecciones. No habilitar este flujo públicamente hasta completar y verificar esos controles.
+
+El backend debe usar un UUID de idempotencia aleatorio de alta entropía por intención de pedido y protegerlo; los reintentos deben conservar UUID y datos idénticos, incluido el orden de las líneas. El contenido de la solicitud se conserva también en una tabla privada para comprobar idempotencia: es dato personal y se necesitan política de retención y eliminación, acceso limitado y respaldos protegidos. La función valida los datos y variantes publicadas, obtiene precios de la base de datos y guarda una instantánea. No reserva ni descuenta existencias. Devuelve identificador, referencia, estado y líneas sin datos de contacto; los montos `unit_price_minor` se devuelven como cadenas para evitar pérdida de precisión. La respuesta no demuestra que se haya enviado WhatsApp.
+
+La función administrativa `set_order_status(p_order_id uuid, p_expected_status text, p_status text)` exige administrador, bloquea el pedido y verifica el estado esperado para evitar cambios obsoletos; un reintento al estado ya alcanzado es inocuo. El cliente debe recargar ante el error de estado cambiado. Transiciones: `requested` → `in_conversation` o `cancelled`; `in_conversation` → `confirmed` o `cancelled`; `confirmed` → `in_conversation`, `cancelled` o `completed`. Finalizar requiere una venta completada vinculada; dicha operación de conversión de pedido en venta todavía no está implementada. Estados finalizados y cancelados son terminales. Los cambios de estado todavía no tienen historial de auditoría.
+
+Prueba aislada adicional:
+
+```sh
+PGLITE_MODULE=/tmp/joyeria-pg-validation/node_modules/@electric-sql/pglite/dist/index.js node supabase/tests/order-operations.mjs
+```
+
+La simulación no prueba Turnstile, el servicio real, concurrencia entre conexiones, políticas de retención, ni la configuración de Auth o red. No se ha aplicado la migración al servidor.

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { adminClient } from './client';
 import { CatalogManager } from './CatalogManager';
+import { OrdersPanel } from './OrdersPanel';
 import './admin.css';
 
 type Variant = { id: string; color: string | null; size: string | null; stock_quantity: number; price_minor: number; currency: string; active: boolean; products: { name: string } | null };
-type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant';
+type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status';
 type Pending = { id: string; actor: string; name: OperationName; args: Record<string, unknown>; description: string };
 const pendingKey = 'rocha-admin-pending-v1';
 function readPending(): Pending | null { try { const value = localStorage.getItem(pendingKey); return value ? JSON.parse(value) as Pending : null; } catch { return null; } }
@@ -48,6 +49,10 @@ export function AdminApp() {
       localStorage.setItem(pendingKey, JSON.stringify(operation)); setPending(operation);
       const isInventoryOperation = operation.name === 'adjust_inventory' || operation.name === 'register_quick_sale';
       const { error } = await adminClient.rpc(operation.name, isInventoryOperation ? { ...operation.args, p_request_id: operation.id } : operation.args);
+      if (error && operation.name === 'set_order_status' && error.code === '40001') {
+        localStorage.removeItem(pendingKey); setPending(null); setCatalogVersion(value => value + 1);
+        setMessage('El estado de la solicitud cambió. Actualizamos la lista para que revises el estado actual.'); return;
+      }
       if (error) { setMessage('No se confirmó la operación. Puedes reintentarla con la misma referencia; verifica permisos, datos y conexión.'); return; }
       localStorage.removeItem(pendingKey); setPending(null); setMessage('Operación registrada correctamente.'); setCatalogVersion(value => value + 1); await refresh();
     } catch { setMessage('No se pudo confirmar la operación. Reintenta con la misma referencia cuando haya conexión.'); }
@@ -76,7 +81,8 @@ export function AdminApp() {
       {pending && <section className="admin-pending"><h2>Operación sin confirmar</h2><p>{pending.description}</p><p>Referencia: {pending.id}</p><p>Reintenta con la misma referencia para evitar duplicados. Si aparece un error, verifica el historial antes de descartarla.</p><button type="button" disabled={!online || busy || pending.actor !== session.user.id} onClick={() => void run(pending)}>Reintentar operación</button><button type="button" onClick={() => { if (window.confirm('Descarta solo después de verificar que la operación no se registró. Si se registró, crear otra puede duplicarla. ¿Descartar?')) { localStorage.removeItem(pendingKey); setPending(null); } }}>Descartar referencia</button></section>}
       <section><h2>Inventario</h2><button type="button" disabled={!online} onClick={() => void refresh()}>Actualizar</button>{variants.length === 0 ? <p>No hay variantes disponibles para esta cuenta.</p> : <><label>Variante<select value={selected} onChange={e => setSelected(e.target.value)}><option value="">Selecciona una pieza</option>{variants.map(v => <option key={v.id} value={v.id}>{describe(v)} — {v.stock_quantity} disponibles</option>)}</select></label><form onSubmit={inventory}><h3>Movimiento</h3><label>Cantidad a sumar o restar<input type="number" step="1" required value={delta} onChange={e => setDelta(e.target.value)} placeholder="Ej. 3 o -1" /></label><label>Motivo<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label><button disabled={!online || busy || !!pending}>Registrar movimiento</button></form><form onSubmit={sale}><h3>Venta rápida</h3><p>El precio se toma de la base de datos y se descontará el inventario al registrar la venta.</p><label>Cantidad<input type="number" min="1" max="999999" required value={quantity} onChange={e => setQuantity(e.target.value)} /></label><button disabled={!online || busy || !!pending}>Registrar venta</button></form></>}</section>
       <CatalogManager online={online} busy={busy || !!pending} start={start} version={catalogVersion} />
-      <section><h2>Próximas funciones</h2><p>Fotos, publicación, pedidos, pagos y comprobantes aún están pendientes de integración.</p></section>
+      <OrdersPanel online={online} busy={busy || !!pending} version={catalogVersion} start={start} />
+      <section><h2>Próximas funciones</h2><p>Fotos, publicación, recepción web de solicitudes, pagos y comprobantes aún están pendientes de integración.</p></section>
     </>}
   </main>;
 }
