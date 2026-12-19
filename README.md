@@ -64,9 +64,9 @@ El código separa el acceso a datos (`src/api`), los hooks (`src/hooks`), las re
 
 La ruta `/seleccion` permite reunir productos y cantidades durante la navegación, con un total estimado. La selección es temporal: se pierde al recargar, no reserva ni descuenta inventario y no crea pedidos. El formulario de pedido permanece pendiente hasta contar con persistencia segura; el botón existente de consulta por producto sigue abriendo WhatsApp y no acredita que se haya enviado el mensaje.
 
-Solo en modo desarrollo, `/gestion-vista-previa` muestra una vista preliminar de administración de solo lectura. No incluye autenticación y no debe usarse como panel de producción. La versión publicada no expone esa vista. No se deben guardar datos de clientes ni registrar ventas hasta implementar autenticación, autorización y persistencia en el servidor.
+El panel `/gestion-rocha` utiliza Supabase Auth y necesita las variables públicas de `.env.example`, las migraciones aplicadas y una cuenta administradora autorizada. Incluye funciones iniciales de catálogo, movimientos de inventario y venta rápida, pero debe probarse contra la instancia real antes de usarlo. La ruta no es una medida de seguridad. Además, `/gestion-vista-previa` sigue disponible solo en desarrollo como vista de lectura.
 
-Pendientes de integración: variantes e inventario por variante, carga de 1 a 4 fotos, pedidos registrados antes de abrir WhatsApp, movimientos de inventario, ventas y comprobantes comerciales, protección de datos y PWA. Las condiciones de pago, dirección de entrega y emisión fiscal requieren definición con la tienda.
+Pendientes de integración: carga de 1 a 4 fotos, publicación de productos, pedidos registrados antes de abrir WhatsApp, pagos y comprobantes comerciales. La PWA de gestión necesita HTTPS y pruebas en dispositivos; sus operaciones requieren conexión. Las condiciones de pago, dirección de entrega y emisión fiscal requieren definición con la tienda.
 
 ### Contrato para la integración
 

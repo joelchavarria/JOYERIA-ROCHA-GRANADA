@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { adminClient } from './client';
+
+type Product = { id: string; name: string; slug: string; description: string; material: string | null; category_id: string | null; featured: boolean; status: string };
+type Variant = { id: string; product_id: string; sku: string | null; color: string | null; size: string | null; price_minor: number; currency: string; made_to_order: boolean; active: boolean };
+type Start = (name: 'save_product' | 'save_variant', args: Record<string, unknown>, description: string) => void;
+type Props = { online: boolean; busy: boolean; start: Start; version: number };
+
+function priceToMinor(input: string): number | null {
+  const match = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const amount = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(amount) && amount <= 1000000000000 ? amount : null;
+}
+function variantName(item: Variant) { return [item.color, item.size, item.sku].filter(Boolean).join(' · ') || 'Sin color ni talla'; }
+function slugFromName(name: string) { return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+export function CatalogManager({ online, busy, start, version }: Props) {
+  const [products, setProducts] = useState<Product[]>([]); const [variants, setVariants] = useState<Variant[]>([]);
+  const [productId, setProductId] = useState(''); const [variantId, setVariantId] = useState('');
+  const [name, setName] = useState(''); const [slug, setSlug] = useState(''); const [description, setDescription] = useState(''); const [material, setMaterial] = useState(''); const [featured, setFeatured] = useState(false);
+  const [sku, setSku] = useState(''); const [color, setColor] = useState(''); const [size, setSize] = useState(''); const [price, setPrice] = useState(''); const [currency, setCurrency] = useState('USD'); const [madeToOrder, setMadeToOrder] = useState(false); const [active, setActive] = useState(true);
+  const [error, setError] = useState('');
+  const refresh = useCallback(async () => {
+    if (!adminClient || !online) return;
+    const [productResult, variantResult] = await Promise.all([
+      adminClient.from('products').select('id,name,slug,description,material,category_id,featured,status').order('name'),
+      adminClient.from('product_variants').select('id,product_id,sku,color,size,price_minor,currency,made_to_order,active').order('created_at'),
+    ]);
+    if (productResult.error || variantResult.error) { setError('No fue posible cargar los productos. Comprueba el acceso de esta cuenta.'); return; }
+    setProducts((productResult.data ?? []) as Product[]); setVariants((variantResult.data ?? []) as Variant[]);
+  }, [online]);
+  useEffect(() => { void refresh(); }, [refresh, version]);
+  function chooseProduct(id: string) {
+    setProductId(id); setVariantId(''); setError('');
+    const p = products.find(item => item.id === id);
+    setName(p?.name ?? ''); setSlug(p?.slug ?? ''); setDescription(p?.description ?? ''); setMaterial(p?.material ?? ''); setFeatured(p?.featured ?? false);
+  }
+  function chooseVariant(id: string) {
+    setVariantId(id); setError(''); const v = variants.find(item => item.id === id);
+    setSku(v?.sku ?? ''); setColor(v?.color ?? ''); setSize(v?.size ?? ''); setPrice(v ? (v.price_minor / 100).toFixed(2) : ''); setCurrency(v?.currency ?? 'USD'); setMadeToOrder(v?.made_to_order ?? false); setActive(v?.active ?? true);
+  }
+  function saveProduct(event: FormEvent) {
+    event.preventDefault(); setError(''); const finalSlug = slug.trim() || slugFromName(name);
+    if (!name.trim() || finalSlug.length > 200 || description.length > 5000 || material.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(finalSlug)) { setError('Comprueba el nombre y usa una dirección corta con letras minúsculas, números y guiones.'); return; }
+    const existing = products.find(item => item.id === productId);
+    start('save_product', { p_id: existing?.id ?? crypto.randomUUID(), p_name: name.trim(), p_slug: finalSlug, p_description: description.trim(), p_material: material.trim() || null, p_category_id: existing?.category_id ?? null, p_featured: featured }, existing ? `Guardar producto: ${name.trim()}` : `Crear producto: ${name.trim()}`);
+  }
+  function saveVariant(event: FormEvent) {
+    event.preventDefault(); setError(''); const minor = priceToMinor(price);
+    if (!productId || minor === null || !/^[A-Z]{3}$/.test(currency) || [sku, color, size].some(value => value.length > 80)) { setError('Selecciona un producto e introduce un precio válido y un código de moneda de tres letras.'); return; }
+    start('save_variant', { p_id: variantId || crypto.randomUUID(), p_product_id: productId, p_sku: sku.trim() || null, p_color: color.trim() || null, p_size: size.trim() || null, p_price_minor: minor, p_currency: currency, p_made_to_order: madeToOrder, p_active: active }, variantId ? 'Guardar variante' : 'Crear variante');
+  }
+  return <section><h2>Productos y variantes</h2><p>Los productos nuevos se guardan como borradores. La publicación y las fotos aún no están disponibles.</p>{error && <p className="admin-notice" role="status">{error}</p>}
+    <label>Producto<select value={productId} onChange={event => chooseProduct(event.target.value)}><option value="">Crear producto nuevo</option>{products.map(item => <option key={item.id} value={item.id}>{item.name} · {item.status === 'draft' ? 'Borrador' : item.status === 'published' ? 'Publicado' : 'Archivado'}</option>)}</select></label>
+    <form onSubmit={saveProduct}><h3>{productId ? 'Editar producto' : 'Crear borrador'}</h3><label>Nombre<input value={name} maxLength={200} required onChange={e => setName(e.target.value)} /></label><label>Dirección corta<input value={slug} onChange={e => setSlug(e.target.value)} placeholder="Se genera a partir del nombre" /></label><label>Descripción<textarea value={description} onChange={e => setDescription(e.target.value)} /></label><label>Material<input value={material} onChange={e => setMaterial(e.target.value)} /></label><label><span><input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)} /> Destacado</span></label><button disabled={!online || busy}>Guardar producto</button></form>
+    {productId && <form onSubmit={saveVariant}><h3>Variante</h3><label>Elegir variante<select value={variantId} onChange={event => chooseVariant(event.target.value)}><option value="">Crear variante nueva</option>{variants.filter(item => item.product_id === productId).map(item => <option key={item.id} value={item.id}>{variantName(item)}</option>)}</select></label><label>Referencia o SKU<input value={sku} onChange={e => setSku(e.target.value)} /></label><label>Color<input value={color} onChange={e => setColor(e.target.value)} /></label><label>Talla<input value={size} onChange={e => setSize(e.target.value)} /></label><label>Precio<input inputMode="decimal" required value={price} onChange={e => setPrice(e.target.value)} placeholder="0.00" /></label><label>Moneda<input required minLength={3} maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label><label><span><input type="checkbox" checked={madeToOrder} onChange={e => setMadeToOrder(e.target.checked)} /> Disponible por encargo</span></label><label><span><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} /> Variante activa</span></label><p>Una variante nueva inicia sin existencias; puedes registrar entradas en Inventario.</p><button disabled={!online || busy}>Guardar variante</button></form>}
+  </section>;
+}

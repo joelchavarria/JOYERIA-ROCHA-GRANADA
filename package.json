@@ -11,13 +11,14 @@
     "create:sheet": "node scripts/create-sheet-workbook.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@vitejs/plugin-react": "^5.0.0",
-    "vite": "^7.0.0",
-    "typescript": "^5.8.3",
+    "lucide-react": "^0.468.0",
+    "papaparse": "^5.4.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "lucide-react": "^0.468.0",
-    "papaparse": "^5.4.1"
+    "typescript": "^5.8.3",
+    "vite": "^7.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

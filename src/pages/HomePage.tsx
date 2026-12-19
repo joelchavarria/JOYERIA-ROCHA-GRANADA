@@ -1,8 +1,26 @@
+import { useState } from "react";
 import { ArrowRight, MapPin, MessageCircle } from "lucide-react";
 import type { Product, StoreData } from "../types/content";
 import type { Route } from "../domain/storefront";
 import { ProductCard } from "../components/ProductCard";
 import { PaymentsSection } from "../components/PaymentsSection";
+
+const FALLBACK_HERO_IMAGE = "/products/joyeria-rocha-01.jpg";
+
+function HeroImage({ src }: { src: string | undefined }) {
+  const [useFallback, setUseFallback] = useState(!src);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const imageSrc = useFallback ? FALLBACK_HERO_IMAGE : src;
+
+  if (fallbackFailed) {
+    return <div className="hero-image-placeholder" role="img" aria-label="Joyería Rocha">✧</div>;
+  }
+
+  return <img src={imageSrc} alt="Una pieza de Joyería Rocha" onError={() => {
+    if (useFallback || imageSrc === FALLBACK_HERO_IMAGE) setFallbackFailed(true);
+    else setUseFallback(true);
+  }} />;
+}
 
 type Props = { data: StoreData; whatsappUrl: string; navigate: (route: Route) => void; addToCart: (product: Product) => void };
 export function HomePage({ data, whatsappUrl, navigate, addToCart }: Props) {
@@ -19,7 +37,7 @@ export function HomePage({ data, whatsappUrl, navigate, addToCart }: Props) {
         </div>
         <div className="hero-caption"><span>01 / 03</span><span>PIEZAS PARA RECORDAR</span></div>
       </div>
-      <div className="hero-image"><img src={data.home.hero_image} alt="Una pieza de Joyería Rocha" /><span>DETALLES QUE PERMANECEN</span></div>
+      <div className="hero-image"><HeroImage key={data.home.hero_image} src={data.home.hero_image} /><span>DETALLES QUE PERMANECEN</span></div>
     </section>
     <div className="service-line"><span>DISEÑOS A MEDIDA</span><i>✦</i><span>REPARACIÓN DE JOYAS</span><i>✦</i><span>ATENCIÓN PERSONALIZADA</span></div>
     <section className="section collection-intro">
