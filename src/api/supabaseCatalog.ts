@@ -1,0 +1,59 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Category, Product } from "../types/content";
+import { minorUnitDivisor } from "../domain/storefront";
+
+type CategoryRow = { id: string; name: string; sort_order: number };
+type ProductRow = { id: string; name: string; category_id: string | null; description: string; material: string | null; featured: boolean };
+type VariantRow = { id: string; product_id: string; color: string | null; size: string | null; price_minor: number; currency: string; stock_quantity: number; made_to_order: boolean };
+type PhotoRow = { product_id: string; storage_path: string; position: number };
+
+/** Anonymous client: never inherit an administrator's browser session. */
+export async function loadSupabaseCatalog(url: string, publicKey: string): Promise<{ categories: Category[]; products: Product[] }> {
+  const endpoint = new URL(url);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
+  if ((endpoint.protocol !== "https:" && !(local && endpoint.protocol === "http:")) || endpoint.username || endpoint.password) {
+    throw new Error("La URL de Supabase debe usar HTTPS");
+  }
+  if (publicKey.startsWith("sb_secret_")) throw new Error("Se requiere una clave publicable");
+  const client = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const [categories, products, variants, photos] = await Promise.all([
+    client.from("categories").select("id,name,sort_order").order("sort_order"),
+    client.from("products").select("id,name,category_id,description,material,featured").eq("status", "published"),
+    client.from("product_variants").select("id,product_id,color,size,price_minor,currency,stock_quantity,made_to_order").eq("active", true),
+    client.from("product_photos").select("product_id,storage_path,position").order("position"),
+  ]);
+  const failure = [categories, products, variants, photos].find(response => response.error);
+  if (failure?.error) throw new Error("No fue posible cargar el catálogo.");
+
+  for (const variant of (variants.data ?? []) as VariantRow[]) {
+    if (!Number.isSafeInteger(variant.price_minor)) throw new Error("Precio fuera del rango admitido");
+    minorUnitDivisor(variant.currency);
+  }
+
+  const photoUrls = new Map<string, string[]>();
+  await Promise.all(((photos.data ?? []) as PhotoRow[]).map(async photo => {
+    const { data, error } = await client.storage.from("product-photos").download(photo.storage_path);
+    if (!error && data) return { photo, data };
+    return null;
+  })).then(results => {
+    // Promise.all preserves the database's position order even when downloads finish out of order.
+    for (const result of results) if (result) {
+      const urls = photoUrls.get(result.photo.product_id) ?? [];
+      urls.push(URL.createObjectURL(result.data));
+      photoUrls.set(result.photo.product_id, urls);
+    }
+  });
+  const productMap = new Map(((products.data ?? []) as ProductRow[]).map(product => [product.id, product]));
+  const output: Product[] = [];
+  for (const variant of (variants.data ?? []) as VariantRow[]) {
+    const product = productMap.get(variant.product_id);
+    if (!product) continue;
+    const variantLabel = [variant.color, variant.size ? `Talla ${variant.size}` : null].filter(Boolean).join(" · ");
+    const images = photoUrls.get(product.id) ?? [];
+    output.push({ id: variant.id, variantId: variant.id, variantLabel, name: product.name, categoryId: product.category_id ?? "", price: variant.price_minor / minorUnitDivisor(variant.currency), currency: variant.currency, stock: variant.stock_quantity, madeToOrder: variant.made_to_order, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
+  }
+  // Discard downloads belonging to a product with no active variants.
+  const shown = new Set(output.flatMap(product => product.imageUrls ?? []));
+  for (const urls of photoUrls.values()) for (const image of urls) if (!shown.has(image)) URL.revokeObjectURL(image);
+  return { categories: ((categories.data ?? []) as CategoryRow[]).map(category => ({ id: category.id, name: category.name, description: "", order: category.sort_order })), products: output };
+}

@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { adminClient } from './client';
+import { displayMinor, minorInteger, parseMinor } from './money';
 
 type Product = { id: string; name: string; slug: string; description: string; material: string | null; category_id: string | null; featured: boolean; status: string };
 type Variant = { id: string; product_id: string; sku: string | null; color: string | null; size: string | null; price_minor: number; currency: string; made_to_order: boolean; active: boolean };
 type Start = (name: 'save_product' | 'save_variant', args: Record<string, unknown>, description: string) => void;
 type Props = { online: boolean; busy: boolean; start: Start; version: number };
 
-function priceToMinor(input: string): number | null {
-  const match = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(input.trim());
-  if (!match) return null;
-  const amount = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
-  return Number.isSafeInteger(amount) && amount <= 1000000000000 ? amount : null;
-}
 function variantName(item: Variant) { return [item.color, item.size, item.sku].filter(Boolean).join(' · ') || 'Sin color ni talla'; }
 function slugFromName(name: string) { return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
@@ -38,7 +33,7 @@ export function CatalogManager({ online, busy, start, version }: Props) {
   }
   function chooseVariant(id: string) {
     setVariantId(id); setError(''); const v = variants.find(item => item.id === id);
-    setSku(v?.sku ?? ''); setColor(v?.color ?? ''); setSize(v?.size ?? ''); setPrice(v ? (v.price_minor / 100).toFixed(2) : ''); setCurrency(v?.currency ?? 'USD'); setMadeToOrder(v?.made_to_order ?? false); setActive(v?.active ?? true);
+    setSku(v?.sku ?? ''); setColor(v?.color ?? ''); setSize(v?.size ?? ''); setPrice(v && minorInteger(v.price_minor) !== null ? displayMinor(minorInteger(v.price_minor)!, v.currency) : ''); setCurrency(v?.currency ?? 'USD'); setMadeToOrder(v?.made_to_order ?? false); setActive(v?.active ?? true);
   }
   function saveProduct(event: FormEvent) {
     event.preventDefault(); setError(''); const finalSlug = slug.trim() || slugFromName(name);
@@ -47,7 +42,8 @@ export function CatalogManager({ online, busy, start, version }: Props) {
     start('save_product', { p_id: existing?.id ?? crypto.randomUUID(), p_name: name.trim(), p_slug: finalSlug, p_description: description.trim(), p_material: material.trim() || null, p_category_id: existing?.category_id ?? null, p_featured: featured }, existing ? `Guardar producto: ${name.trim()}` : `Crear producto: ${name.trim()}`);
   }
   function saveVariant(event: FormEvent) {
-    event.preventDefault(); setError(''); const minor = priceToMinor(price);
+    event.preventDefault(); setError(''); let minor: number | null = null;
+    try { minor = parseMinor(price, currency); } catch { /* Unsupported currency. */ }
     if (!productId || minor === null || !/^[A-Z]{3}$/.test(currency) || [sku, color, size].some(value => value.length > 80)) { setError('Selecciona un producto e introduce un precio válido y un código de moneda de tres letras.'); return; }
     start('save_variant', { p_id: variantId || crypto.randomUUID(), p_product_id: productId, p_sku: sku.trim() || null, p_color: color.trim() || null, p_size: size.trim() || null, p_price_minor: minor, p_currency: currency, p_made_to_order: madeToOrder, p_active: active }, variantId ? 'Guardar variante' : 'Crear variante');
   }

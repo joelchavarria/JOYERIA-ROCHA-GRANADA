@@ -7,6 +7,7 @@ import {
   fallbackTheme,
 } from "../data/fallbackData";
 import type { BankInfo, Category, HomeCopy, Product, SocialLink, StoreData, ThemeToken } from "../types/content";
+import { loadSupabaseCatalog } from "./supabaseCatalog";
 import { csvBoolean, csvNumber, csvText, loadCsv } from "../lib/csv";
 
 const env = import.meta.env;
@@ -17,7 +18,7 @@ const toRecord = (rows: Array<{ key: string; value: string }>) =>
     return acc;
   }, {});
 
-export async function loadStoreData(): Promise<StoreData> {
+async function loadCsvStoreData(): Promise<StoreData> {
   const [categories, products, homeRows, themeRows, socials, bank] = await Promise.all([
     loadCsv<Category>(env.VITE_CATEGORIES_CSV_URL, fallbackCategories, (row) => ({
       id: csvText(row.id),
@@ -66,4 +67,19 @@ export async function loadStoreData(): Promise<StoreData> {
     socials,
     bank,
   };
+}
+
+/** If Supabase is configured, never silently substitute CSV inventory on failure. */
+export async function loadStoreData(): Promise<StoreData> {
+  const base = await loadCsvStoreData();
+  const url = env.VITE_SUPABASE_URL?.trim();
+  const key = env.VITE_SUPABASE_ANON_KEY?.trim();
+  if (!url && !key) return base;
+  if (!url || !key) return { ...base, products: [], categories: [], catalogError: true };
+  try {
+    const catalog = await loadSupabaseCatalog(url, key);
+    return { ...base, ...catalog };
+  } catch {
+    return { ...base, products: [], categories: [], catalogError: true };
+  }
 }

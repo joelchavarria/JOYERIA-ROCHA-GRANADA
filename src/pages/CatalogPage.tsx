@@ -2,7 +2,7 @@ import { useMemo, useReducer } from "react";
 import { ChevronDown, Gem, Search, SlidersHorizontal } from "lucide-react";
 import type { Product, StoreData } from "../types/content";
 import type { Route } from "../domain/storefront";
-import { currency } from "../domain/storefront";
+import { formatPrice } from "../domain/storefront";
 import { catalogFilterReducer, initialCatalogFilters, normalize } from "../domain/catalog";
 import type { SortOption } from "../domain/catalog";
 import { ProductCard } from "../components/ProductCard";
@@ -27,6 +27,8 @@ export function CatalogPage({
         .sort((a, b) => a.localeCompare(b)),
     [data.products],
   );
+  const currencies = useMemo(() => Array.from(new Set(data.products.map(product => product.currency ?? "USD"))), [data.products]);
+  const mixedCurrencies = currencies.length > 1;
   const topPrice = useMemo(() => Math.ceil(Math.max(...data.products.map((product) => product.price), 0)), [data.products]);
   const effectiveMaxPrice = filters.maxPrice ?? topPrice;
 
@@ -34,24 +36,24 @@ export function CatalogPage({
     const cleanQuery = normalize(filters.query);
     const nextProducts = data.products.filter((product) => {
       const category = categoryById.get(product.categoryId);
-      const searchable = normalize(`${product.name} ${product.material} ${product.description} ${category?.name ?? ""}`);
+      const searchable = normalize(`${product.name} ${product.variantLabel ?? ""} ${product.material} ${product.description} ${category?.name ?? ""}`);
       const matchesQuery = cleanQuery ? searchable.includes(cleanQuery) : true;
       const matchesCategory = filters.activeCategory === "todos" || product.categoryId === filters.activeCategory;
       const matchesMaterial =
         filters.activeMaterial === "todos" || normalize(product.material).includes(normalize(filters.activeMaterial));
       const matchesAvailability =
         filters.availability === "todos" ||
-        (filters.availability === "disponible" ? product.stock > 0 : product.stock <= 0);
-      return matchesQuery && matchesCategory && matchesMaterial && matchesAvailability && product.price <= effectiveMaxPrice;
+        (filters.availability === "disponible" ? product.stock > 0 : product.stock <= 0 && product.madeToOrder !== false);
+      return matchesQuery && matchesCategory && matchesMaterial && matchesAvailability && (mixedCurrencies || product.price <= effectiveMaxPrice);
     });
 
     return [...nextProducts].sort((a, b) => {
-      if (filters.sort === "price-asc") return a.price - b.price;
-      if (filters.sort === "price-desc") return b.price - a.price;
+      if (!mixedCurrencies && filters.sort === "price-asc") return a.price - b.price;
+      if (!mixedCurrencies && filters.sort === "price-desc") return b.price - a.price;
       if (filters.sort === "name") return a.name.localeCompare(b.name);
       return Number(b.featured) - Number(a.featured) || b.stock - a.stock;
     });
-  }, [categoryById, data.products, effectiveMaxPrice, filters]);
+  }, [categoryById, data.products, effectiveMaxPrice, filters, mixedCurrencies]);
 
   const resetFilters = () => {
     dispatchFilters({ type: "reset" });
@@ -139,9 +141,9 @@ export function CatalogPage({
             </FilterButton>
           </FilterGroup>
 
-          <label className="range-field">
+          {!mixedCurrencies && <label className="range-field">
             <span>Precio máximo</span>
-            <strong>{currency.format(effectiveMaxPrice)}</strong>
+            <strong>{formatPrice(effectiveMaxPrice, currencies[0])}</strong>
             <input
               min="0"
               max={topPrice}
@@ -150,7 +152,7 @@ export function CatalogPage({
               value={effectiveMaxPrice}
               onChange={(event) => dispatchFilters({ type: "maxPrice", value: Number(event.target.value) })}
             />
-          </label>
+          </label>}
 
           <button className="reset-button" type="button" onClick={resetFilters}>
             Limpiar filtros
@@ -170,8 +172,8 @@ export function CatalogPage({
                 onChange={(event) => dispatchFilters({ type: "sort", value: event.target.value as SortOption })}
               >
                 <option value="featured">Destacados primero</option>
-                <option value="price-asc">Precio menor a mayor</option>
-                <option value="price-desc">Precio mayor a menor</option>
+                <option disabled={mixedCurrencies} value="price-asc">Precio menor a mayor</option>
+                <option disabled={mixedCurrencies} value="price-desc">Precio mayor a menor</option>
                 <option value="name">Nombre A-Z</option>
               </select>
               <ChevronDown size={16} aria-hidden="true" />
@@ -193,7 +195,13 @@ export function CatalogPage({
           ) : (
             <div className="empty-state">
               <Gem size={32} aria-hidden="true" />
-              {data.products.length === 0 ? (
+              {data.catalogError ? (
+                <>
+                  <h3>No pudimos cargar el catálogo</h3>
+                  <p>Inténtalo más tarde o consulta por WhatsApp.</p>
+                  <a className="primary-action" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar por WhatsApp</a>
+                </>
+              ) : data.products.length === 0 ? (
                 <>
                   <h3>Estamos preparando nuestra colección</h3>
                   <p>Mientras tanto, escríbenos para conocer las piezas disponibles.</p>

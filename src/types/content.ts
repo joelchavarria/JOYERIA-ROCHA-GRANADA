@@ -7,6 +7,11 @@ export type Category = {
 
 export type Product = {
   id: string;
+  variantId?: string;
+  variantLabel?: string;
+  currency?: string;
+  madeToOrder?: boolean;
+  imageUrls?: string[];
   name: string;
   categoryId: string;
   price: number;
@@ -48,4 +53,5 @@ export type StoreData = {
   theme: Record<string, string>;
   socials: SocialLink[];
   bank: BankInfo[];
+  catalogError?: boolean;
 };

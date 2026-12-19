@@ -1,5 +1,5 @@
 import type { Product, Category } from "../types/content";
-import { currency } from "./storefront";
+import { formatPrice } from "./storefront";
 import { normalize } from "./catalog";
 const getLeadSource = () => {
   const params = new URLSearchParams(window.location.search);
@@ -27,7 +27,7 @@ const getLeadSource = () => {
 export const buildProductMessage = (product: Product, category?: Category) => {
   const source = getLeadSource();
   const originText = source === "web oficial de Joyería Rocha" ? `Vengo desde la ${source}.` : `Vengo desde ${source}.`;
-  const imageUrl = new URL(product.imageUrl, window.location.origin).toString();
+  const imageUrl = product.imageUrl && !product.imageUrl.startsWith("blob:") ? new URL(product.imageUrl, window.location.origin).toString() : null;
 
   return encodeURIComponent(
     [
@@ -35,11 +35,12 @@ export const buildProductMessage = (product: Product, category?: Category) => {
       originText,
       "",
       `Producto: ${product.name}`,
+      ...(product.variantLabel ? [`Variante: ${product.variantLabel}`] : []),
       `Categoría: ${category?.name ?? "Joyería"}`,
       `Material: ${product.material}`,
-      `Precio visto en la web: ${currency.format(product.price)}`,
-      `Disponibilidad: ${product.stock > 0 ? `${product.stock} disponibles` : "Por encargo"}`,
-      `Foto: ${imageUrl}`,
+      `Precio visto en la web: ${formatPrice(product.price, product.currency)}`,
+      `Disponibilidad: ${product.stock > 0 ? `${product.stock} disponibles` : product.madeToOrder === false ? "Agotado" : "Por encargo"}`,
+      ...(imageUrl ? [`Foto: ${imageUrl}`] : []),
       "",
       "¿Me pueden confirmar disponibilidad, forma de pago y tiempo de entrega?",
       `Página: ${window.location.href}`,

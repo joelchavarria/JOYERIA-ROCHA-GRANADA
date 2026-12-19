@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminClient } from './client';
+import { displayMinor, minorInteger } from './money';
 
-type OrderLine = { id: string; product_name: string; variant_label: string; quantity: number; unit_price_minor: number; currency: string };
+type OrderLine = { id: string; product_name: string; variant_label: string; quantity: number; unit_price_minor: number | string; currency: string };
 type Order = { id: string; reference: string; customer_name: string; customer_phone: string; delivery_address: string | null; notes: string | null; status: string; created_at: string; order_request_lines: OrderLine[] };
 const statusNames: Record<string, string> = { requested: 'Solicitud creada', in_conversation: 'En conversación', confirmed: 'Confirmado', completed: 'Finalizado', cancelled: 'Cancelado' };
 const transitions: Record<string, string[]> = { requested: ['in_conversation', 'cancelled'], in_conversation: ['confirmed', 'cancelled'], confirmed: ['in_conversation', 'completed', 'cancelled'] };
-function money(amount: number, currency: string) {
-  try { return new Intl.NumberFormat('es-NI', { style: 'currency', currency }).format(amount / 100); } catch { return `${currency} ${(amount / 100).toFixed(2)}`; }
+function money(amount: number | string, currency: string) {
+  const minor = minorInteger(amount);
+  if (minor === null) return 'Precio no disponible';
+  try { return `${currency} ${displayMinor(minor, currency)}`; } catch { return 'Precio no disponible'; }
 }
 function dateLabel(date: string) { const value = new Date(date); return Number.isNaN(value.getTime()) ? date : value.toLocaleString('es-NI'); }
 function totals(lines: OrderLine[]): string[] {
-  const sums = new Map<string, number>();
+  const sums = new Map<string, bigint>();
   for (const line of lines) {
-    const value = line.quantity * line.unit_price_minor;
-    const result = (sums.get(line.currency) ?? 0) + value;
-    if (!Number.isSafeInteger(value) || !Number.isSafeInteger(result)) return ['Total no disponible'];
-    sums.set(line.currency, result);
+    const unit = minorInteger(line.unit_price_minor);
+    if (unit === null || !Number.isSafeInteger(line.quantity) || line.quantity < 1) return ['Total no disponible'];
+    sums.set(line.currency, (sums.get(line.currency) ?? 0n) + BigInt(line.quantity) * unit);
   }
-  return Array.from(sums, ([currency, value]) => money(value, currency));
+  try { return Array.from(sums, ([currency, value]) => `${currency} ${displayMinor(value, currency)}`); } catch { return ['Total no disponible']; }
 }
 type Start = (name: 'set_order_status', args: Record<string, unknown>, description: string) => void;
 export function OrdersPanel({ online, busy, version, start }: { online: boolean; busy: boolean; version: number; start: Start }) {
