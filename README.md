@@ -1,0 +1,62 @@
+# Joyería Rocha Web
+
+Frontend React para catálogo de Joyería Rocha con contenido editable desde Google Sheets y assets reemplazables desde Google Drive.
+
+Google Sheet base: https://docs.google.com/spreadsheets/d/1xl1Ut8WH77GG4Bc1E3UAjrvfV6q8HMNmEbRRRX8t-q4
+
+## Contenido editable
+
+La app está preparada para leer CSV públicos por pestaña:
+
+- `productos`: catálogo, precios, stock, material, foto y destacado.
+- `categorías`: filtros del catálogo.
+- `home`: textos, WhatsApp, ubicación, Instagram y hero.
+- `tema`: colores principales.
+- `links_sociales`: enlaces visibles en el footer.
+- `datos_bancarios`: opciones de pago.
+
+Copia `.env.example` a `.env` y pega las URLs CSV publicadas desde Google Sheets.
+
+```bash
+npm install
+npm run dev
+```
+
+La fuente real de catálogo, textos, tema, WhatsApp, redes y pagos debe ser Google Sheets.
+React solo formatea esa información, aplica filtros, arma rutas y prepara el mensaje de WhatsApp.
+
+Mientras la Sheet no esté publicada como CSV, Google devuelve una página de login y el navegador no puede leer esos datos. En ese caso la web usa `src/data/fallbackData.ts` solo como respaldo técnico para desarrollo local, no como catálogo final.
+
+## Rutas
+
+- `/`: home profesional con hero, piezas destacadas, servicios y pagos.
+- `/catalogo`: catálogo completo con búsqueda, filtros por categoría/material/disponibilidad/precio y ordenamiento.
+
+## Imágenes
+
+Las imágenes también se controlan desde la Sheet usando la columna `imageUrl`. Para que se vean en la web, cada URL debe ser pública para un navegador anónimo o debe apuntar a un archivo servido por la app, por ejemplo `/products/joyeria-rocha-001.jpg`.
+
+Cuando tengas el Drive listo, coloca en la Sheet los enlaces públicos de:
+
+- logo
+- hero
+- fotos de productos
+- banners
+
+## Producción
+
+```bash
+npm run build
+```
+
+## Avance hacia la tienda
+
+La ruta `/seleccion` permite reunir productos y cantidades durante la navegación, con un total estimado. La selección es temporal: se pierde al recargar, no reserva ni descuenta inventario y no crea pedidos. El formulario de pedido permanece pendiente hasta contar con persistencia segura; el botón existente de consulta por producto sigue abriendo WhatsApp y no acredita que se haya enviado el mensaje.
+
+Solo en modo desarrollo, `/gestion-vista-previa` muestra una vista preliminar de administración de solo lectura. No incluye autenticación y no debe usarse como panel de producción. La versión publicada no expone esa vista. No se deben guardar datos de clientes ni registrar ventas hasta implementar autenticación, autorización y persistencia en el servidor.
+
+Pendientes de integración: variantes e inventario por variante, carga de 1 a 4 fotos, pedidos registrados antes de abrir WhatsApp, movimientos de inventario, ventas y comprobantes comerciales, protección de datos y PWA. Las condiciones de pago, dirección de entrega y emisión fiscal requieren definición con la tienda.
+
+### Contrato para la integración
+
+`src/domain/commerce.ts` define tipos iniciales para variantes, fotos y solicitudes; no implementa una API ni sustituye reglas de acceso. La futura operación de crear solicitud debe validar los datos y recuperar precios y variantes desde la fuente autorizada, guardar la solicitud de forma persistente antes de abrir WhatsApp y evitar duplicados ante reintentos. El estado inicial indica únicamente que se creó la solicitud; no verifica el envío por WhatsApp. Registrar una venta y descontar existencia debe ser una operación autorizada, atómica e idempotente con su movimiento correspondiente.
