@@ -4,10 +4,12 @@ import { adminClient } from './client';
 import { CatalogManager } from './CatalogManager';
 import { OrdersPanel } from './OrdersPanel';
 import { SalesPanel } from './SalesPanel';
+import { InventoryHistory } from './InventoryHistory';
+import { StoreSettings } from './StoreSettings';
 import './admin.css';
 
 type Variant = { id: string; color: string | null; size: string | null; stock_quantity: number; price_minor: number; currency: string; active: boolean; products: { name: string } | null };
-type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status' | 'convert_order_to_sale' | 'set_product_photos' | 'set_product_publication';
+type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status' | 'convert_order_to_sale' | 'set_product_photos' | 'set_product_publication' | 'save_category';
 type Pending = { id: string; actor: string; name: OperationName; args: Record<string, unknown>; description: string };
 const pendingKey = 'rocha-admin-pending-v1';
 function readPending(): Pending | null { try { const value = localStorage.getItem(pendingKey); return value ? JSON.parse(value) as Pending : null; } catch { return null; } }
@@ -84,7 +86,8 @@ export function AdminApp() {
       <CatalogManager online={online} busy={busy || !!pending} start={start} version={catalogVersion} />
       <OrdersPanel online={online} busy={busy || !!pending} version={catalogVersion} start={start} />
       <SalesPanel online={online} version={catalogVersion} />
-      <section><h2>Próximas funciones</h2><p>Fotos, publicación, recepción web de solicitudes y registro de pagos aún están pendientes de integración.</p></section>
+      <InventoryHistory online={online} version={catalogVersion} />
+      <StoreSettings online={online} />
     </>}
   </main>;
 }
