@@ -49,6 +49,14 @@ Cuando tengas el Drive listo, coloca en la Sheet los enlaces públicos de:
 npm run build
 ```
 
+### Despliegue en Coolify
+
+El repositorio incluye un `Dockerfile` multietapa: compila con Node y sirve el resultado mediante Nginx en el puerto **80**. El servidor devuelve la aplicación para rutas como `/catalogo` y `/seleccion` al abrirlas directamente o recargarlas. En Coolify, crea una aplicación desde este repositorio, selecciona el método de compilación Dockerfile y configura el puerto de la aplicación como `80`. Configura el dominio y HTTPS cuando estén disponibles.
+
+Si se utiliza Google Sheets, configura las variables `VITE_*` de `.env.example` como **variables de compilación** en Coolify y vuelve a desplegar después de cambiarlas: Vite las incorpora durante el build, no al iniciar el contenedor. Son valores públicos visibles en el navegador; nunca pongas contraseñas ni claves privadas en ellas. El archivo `.env` local está excluido del contexto de Docker.
+
+Sin URLs configuradas la aplicación usa datos de ejemplo, incluidos datos bancarios ficticios; verifica el contenido antes de publicar. El panel real y la conexión a Supabase todavía están pendientes.
+
 ## Avance hacia la tienda
 
 La ruta `/seleccion` permite reunir productos y cantidades durante la navegación, con un total estimado. La selección es temporal: se pierde al recargar, no reserva ni descuenta inventario y no crea pedidos. El formulario de pedido permanece pendiente hasta contar con persistencia segura; el botón existente de consulta por producto sigue abriendo WhatsApp y no acredita que se haya enviado el mensaje.
