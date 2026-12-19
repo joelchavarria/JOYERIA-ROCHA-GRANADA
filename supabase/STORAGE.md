@@ -4,7 +4,7 @@ La migración `202612190005_product_photo_storage.sql` crea/configura el bucket 
 
 `products/<uuid-producto>/<uuid-foto>.jpg|jpeg|png|webp`
 
-`product_photos.storage_path` contiene exactamente esa ruta y el UUID de la ruta debe coincidir con `product_id`. El bucket limita cada archivo a 8 MiB y acepta MIME `image/jpeg`, `image/png` e `image/webp`. La base mantiene las posiciones del 1 al 4 y exige al menos una referencia antes de publicar.
+`product_photos.storage_path` contiene exactamente esa ruta y el UUID de la ruta debe coincidir con `product_id`. Tras aplicar la migración `202612190012_photo_size.sql`, el bucket limita cada nueva subida a 512 KiB y acepta MIME `image/jpeg`, `image/png` e `image/webp`. El panel comprime las fotos antes de subirlas, con un objetivo de 300 KiB y dimensión máxima de 1600 píxeles. Los objetos existentes no se recomprimen automáticamente. La base mantiene las posiciones del 1 al 4 y exige al menos una referencia antes de publicar.
 
 La lectura anónima de `storage.objects` se permite solo cuando el archivo está registrado y el producto publicado. El bucket no es público: un cliente puede pedir la descarga usando la clave publicable y las políticas RLS. Las cuentas administradoras inscritas en `private.store_admins` pueden leer y subir objetos con nombres válidos para productos existentes. La política no permite sobrescrituras. La migración 007 deshabilita el borrado por usuarios, incluso de objetos sin referencia, hasta disponer de una limpieza segura contra concurrencia. No hay permisos de Storage otorgados en esta migración: Supabase debe conservar sus grants y RLS normales.
 

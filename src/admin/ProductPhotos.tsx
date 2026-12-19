@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import { initialPhotoState, photoReducer } from './photoState';
 import { adminClient } from './client';
+import { compressPhoto, MAX_INPUT_BYTES } from './compressPhoto';
 
 type Start = (name: 'set_product_photos' | 'set_product_publication', args: Record<string, unknown>, description: string) => void;
 type PhotoRow = { storage_path: string; position: number };
@@ -50,22 +51,22 @@ export function ProductPhotos({ productId, productName, status, hasActiveVariant
     if (!adminClient || !files || !online || busy || uploading || remoteConflict) return;
     const selected = Array.from(files);
     if (selected.length + paths.length > 4) { setError('Puedes agregar hasta cuatro fotos por producto.'); return; }
-    const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-    if (selected.some(file => !extensions[file.type] || file.size === 0 || file.size > 8388608)) { setError('Selecciona imágenes JPEG, PNG o WebP de hasta 8 MB cada una.'); return; }
+    if (selected.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0 || file.size > MAX_INPUT_BYTES)) { setError('Selecciona imágenes JPEG, PNG o WebP de hasta 25 MB cada una.'); return; }
     setUploading(true); setError('');
     try {
       for (const file of selected) {
-        const path = `products/${productId}/${crypto.randomUUID()}.${extensions[file.type]}`;
-        const { error: uploadError } = await adminClient.storage.from('product-photos').upload(path, file, { contentType: file.type, upsert: false });
+        const { blob, extension } = await compressPhoto(file);
+        const path = `products/${productId}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await adminClient.storage.from('product-photos').upload(path, blob, { contentType: blob.type, upsert: false });
         if (uploadError) { setError('No se pudieron subir todas las fotos. Comprueba tu conexión y permisos; guarda las que sí se cargaron.'); break; }
         dispatch({ type: 'append', path });
       }
-    } catch { setError('No se pudieron subir todas las fotos. Comprueba tu conexión; guarda las que sí se cargaron.'); }
+    } catch (cause) { setError(`${cause instanceof Error ? cause.message : 'No se pudo comprimir o subir la foto.'} Guarda las fotos que sí se cargaron.`); }
     finally { setUploading(false); }
   }
-  return <div className="admin-photos"><h3>Fotos y publicación</h3><p>Hasta cuatro fotografías por producto; debe tener al menos una para publicarse. Formatos JPEG, PNG o WebP, máximo 8 MB por foto.</p>
+  return <div className="admin-photos"><h3>Fotos y publicación</h3><p>Hasta cuatro fotografías por producto; debe tener al menos una para publicarse. Elige archivos JPEG, PNG o WebP de hasta 25 MB: se comprimen automáticamente antes de subirlos y cada foto guardada ocupa como máximo 512 KB.</p>
     {error && <p className="admin-notice" role="status">{error}</p>}{remoteConflict && <><p role="status">Las fotos cambiaron en otra sesión. Tus cambios locales siguen sin guardar.</p><button type="button" disabled={!online || busy || uploading || loading} onClick={() => void acceptRemote()}>Cargar versión actual</button></>}{loading ? <p>Cargando fotos…</p> : <>
-      <label>Agregar fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || uploading || !online || !!remoteConflict || paths.length >= 4} onChange={event => { void upload(event.target.files); event.target.value = ''; }} /></label>{uploading && <p>Subiendo fotos…</p>}
+      <label>Agregar fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || uploading || !online || !!remoteConflict || paths.length >= 4} onChange={event => { void upload(event.target.files); event.target.value = ''; }} /></label>{uploading && <p>Comprimiendo y subiendo fotos…</p>}
       {paths.length === 0 && <p>No hay fotos registradas para este producto.</p>}
       <ol>{paths.map((path, index) => <li key={path}><PhotoPreview path={path} /><span>Foto {index + 1}{index === 0 ? ' · principal' : ''}</span><button type="button" disabled={busy || uploading || !online || index === 0} onClick={() => move(index, -1)}>Subir posición</button><button type="button" disabled={busy || uploading || !online || index === paths.length - 1} onClick={() => move(index, 1)}>Bajar posición</button><button type="button" disabled={busy || uploading || !online} onClick={() => dispatch({ type: 'remove', path })}>Quitar de la lista</button></li>)}</ol>
       {changed && <><p>Las fotos y su orden se aplicarán al guardar. Los archivos retirados no se borran físicamente.</p><button type="button" disabled={!online || busy || uploading || !!remoteConflict || (status === 'published' && paths.length === 0)} onClick={() => start('set_product_photos', { p_product_id: productId, p_expected_paths: saved, p_storage_paths: paths }, `Actualizar fotos: ${productName}`)}>Guardar fotos</button><button type="button" disabled={busy || uploading || !!remoteConflict} onClick={() => dispatch({ type: 'discard' })}>Descartar cambios</button>{status === 'published' && paths.length === 0 && <p>Un producto publicado debe conservar al menos una foto.</p>}</>}
