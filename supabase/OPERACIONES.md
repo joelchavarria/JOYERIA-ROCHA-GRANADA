@@ -48,3 +48,15 @@ PGLITE_MODULE=/tmp/joyeria-pg-validation/node_modules/@electric-sql/pglite/dist/
 ```
 
 La simulación no prueba Turnstile, el servicio real, concurrencia entre conexiones, políticas de retención, ni la configuración de Auth o red. No se ha aplicado la migración al servidor.
+
+## Convertir pedido confirmado en venta
+
+La migración `202612190006_order_to_sale.sql` prepara `convert_order_to_sale(p_request_id uuid, p_order_id uuid) returns uuid`, disponible únicamente para administradores autenticados. El pedido debe estar en `confirmed`, tener líneas de una sola moneda con variantes activas y existencia suficiente. Registra la venta y sus líneas con los precios y datos capturados al crear la solicitud, descuenta existencias y guarda movimientos en una única transacción. La función bloquea el pedido y las variantes en orden estable. Un pedido solo puede tener una venta vinculada.
+
+El cliente debe generar un `p_request_id` UUID aleatorio y conservarlo para reintentar la misma operación con el mismo administrador y pedido. Si se reintenta con la misma clave se devuelve la misma venta, sin descontar de nuevo; usar otra clave para un pedido ya convertido devuelve error. La función no cambia el estado del pedido ni registra pagos: una vez creada la venta, el administrador puede finalizar el pedido mediante `set_order_status`. Si ya no hay existencias suficientes, no se crea venta ni se descuenta inventario.
+
+La operación presupone que las líneas de una solicitud ya creada son inmutables: aún no hay ninguna RPC para editarlas. Antes de implementar edición de pedidos es necesario diseñar su concurrencia y los cambios en la instantánea. La prueba aislada no comprueba carreras reales entre conexiones ni disponibilidad en Supabase. No se ha aplicado la migración.
+
+```sh
+PGLITE_MODULE=/tmp/joyeria-pg-validation/node_modules/@electric-sql/pglite/dist/index.js node supabase/tests/order-to-sale.mjs
+```

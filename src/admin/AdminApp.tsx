@@ -3,10 +3,11 @@ import type { Session } from '@supabase/supabase-js';
 import { adminClient } from './client';
 import { CatalogManager } from './CatalogManager';
 import { OrdersPanel } from './OrdersPanel';
+import { SalesPanel } from './SalesPanel';
 import './admin.css';
 
 type Variant = { id: string; color: string | null; size: string | null; stock_quantity: number; price_minor: number; currency: string; active: boolean; products: { name: string } | null };
-type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status';
+type OperationName = 'adjust_inventory' | 'register_quick_sale' | 'save_product' | 'save_variant' | 'set_order_status' | 'convert_order_to_sale';
 type Pending = { id: string; actor: string; name: OperationName; args: Record<string, unknown>; description: string };
 const pendingKey = 'rocha-admin-pending-v1';
 function readPending(): Pending | null { try { const value = localStorage.getItem(pendingKey); return value ? JSON.parse(value) as Pending : null; } catch { return null; } }
@@ -47,7 +48,7 @@ export function AdminApp() {
     setBusy(true); setMessage('');
     try {
       localStorage.setItem(pendingKey, JSON.stringify(operation)); setPending(operation);
-      const isInventoryOperation = operation.name === 'adjust_inventory' || operation.name === 'register_quick_sale';
+      const isInventoryOperation = operation.name === 'adjust_inventory' || operation.name === 'register_quick_sale' || operation.name === 'convert_order_to_sale';
       const { error } = await adminClient.rpc(operation.name, isInventoryOperation ? { ...operation.args, p_request_id: operation.id } : operation.args);
       if (error && operation.name === 'set_order_status' && error.code === '40001') {
         localStorage.removeItem(pendingKey); setPending(null); setCatalogVersion(value => value + 1);
@@ -82,7 +83,8 @@ export function AdminApp() {
       <section><h2>Inventario</h2><button type="button" disabled={!online} onClick={() => void refresh()}>Actualizar</button>{variants.length === 0 ? <p>No hay variantes disponibles para esta cuenta.</p> : <><label>Variante<select value={selected} onChange={e => setSelected(e.target.value)}><option value="">Selecciona una pieza</option>{variants.map(v => <option key={v.id} value={v.id}>{describe(v)} — {v.stock_quantity} disponibles</option>)}</select></label><form onSubmit={inventory}><h3>Movimiento</h3><label>Cantidad a sumar o restar<input type="number" step="1" required value={delta} onChange={e => setDelta(e.target.value)} placeholder="Ej. 3 o -1" /></label><label>Motivo<input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label><button disabled={!online || busy || !!pending}>Registrar movimiento</button></form><form onSubmit={sale}><h3>Venta rápida</h3><p>El precio se toma de la base de datos y se descontará el inventario al registrar la venta.</p><label>Cantidad<input type="number" min="1" max="999999" required value={quantity} onChange={e => setQuantity(e.target.value)} /></label><button disabled={!online || busy || !!pending}>Registrar venta</button></form></>}</section>
       <CatalogManager online={online} busy={busy || !!pending} start={start} version={catalogVersion} />
       <OrdersPanel online={online} busy={busy || !!pending} version={catalogVersion} start={start} />
-      <section><h2>Próximas funciones</h2><p>Fotos, publicación, recepción web de solicitudes, pagos y comprobantes aún están pendientes de integración.</p></section>
+      <SalesPanel online={online} version={catalogVersion} />
+      <section><h2>Próximas funciones</h2><p>Fotos, publicación, recepción web de solicitudes y registro de pagos aún están pendientes de integración.</p></section>
     </>}
   </main>;
 }
