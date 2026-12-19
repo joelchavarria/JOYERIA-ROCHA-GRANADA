@@ -22,8 +22,7 @@ npm install
 npm run dev
 ```
 
-La fuente real de catálogo, textos, tema, WhatsApp, redes y pagos debe ser Google Sheets.
-React solo formatea esa información, aplica filtros, arma rutas y prepara el mensaje de WhatsApp.
+Google Sheets es la fuente temporal disponible; la integración con Supabase todavía está pendiente. La aplicación presenta el catálogo, aplica filtros y prepara consultas para WhatsApp.
 
 Mientras la Sheet no esté publicada como CSV, Google devuelve una página de login y el navegador no puede leer esos datos. En ese caso la web usa `src/data/fallbackData.ts` solo como respaldo técnico para desarrollo local, no como catálogo final.
 
@@ -55,7 +54,11 @@ El repositorio incluye un `Dockerfile` multietapa: compila con Node y sirve el r
 
 Si se utiliza Google Sheets, configura las variables `VITE_*` de `.env.example` como **variables de compilación** en Coolify y vuelve a desplegar después de cambiarlas: Vite las incorpora durante el build, no al iniciar el contenedor. Son valores públicos visibles en el navegador; nunca pongas contraseñas ni claves privadas en ellas. El archivo `.env` local está excluido del contexto de Docker.
 
-Sin URLs configuradas la aplicación usa datos de ejemplo, incluidos datos bancarios ficticios; verifica el contenido antes de publicar. El panel real y la conexión a Supabase todavía están pendientes.
+Sin URLs configuradas el catálogo queda vacío y se usa contenido de respaldo para la portada y el contacto. Los datos bancarios de ejemplo no se muestran; verifica el contenido y los datos de contacto antes de publicar. El panel real y la conexión a Supabase todavía están pendientes.
+
+## Organización del frontend
+
+El código separa el acceso a datos (`src/api`), los hooks (`src/hooks`), las reglas y tipos de dominio (`src/domain`), los componentes reutilizables (`src/components`) y las páginas (`src/pages`). La fuente actual lee CSV; los contratos de comercio describen la integración futura sin implementar seguridad ni persistencia por sí mismos.
 
 ## Avance hacia la tienda
 

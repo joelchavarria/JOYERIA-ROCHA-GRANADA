@@ -13,4 +13,15 @@ El pedido guardado es una **solicitud** y no demuestra que se haya enviado Whats
 - Definir flujo de pagos/anticipos, documentos comerciales y requisitos fiscales con el negocio. Evitar sobrescribir datos históricos de ventas o precios.
 - Configurar Storage y reglas por objeto; validar número, tipo, tamaño, ruta y autorización de archivos. El límite de imágenes en la base no reemplaza la gestión de archivos huérfanos.
 - Agregar políticas de escritura cuidadosamente revisadas o exponer operaciones específicas verificadas en el servidor. No utilizar la clave privilegiada en el navegador. Establecer copias externas de base y archivos y probar restauraciones.
-- Ejecutar pruebas de migración y autorización contra la versión exacta de Supabase desplegada: usuarios anónimos, administradores, usuarios autenticados sin privilegios, carreras concurrentes y reversión de transacciones. Esta migración no se ha probado todavía contra PostgreSQL.
+- Ejecutar pruebas de migración y autorización contra la versión exacta de Supabase desplegada: usuarios anónimos, administradores, usuarios autenticados sin privilegios, carreras concurrentes y reversión de transacciones. La prueba aislada descrita abajo no sustituye estas pruebas.
+
+## Comprobación aislada del esquema
+
+`tests/isolated-schema.mjs` ejecuta la migración en una base temporal PGlite con una simulación mínima de Auth y los roles `anon` y `authenticated`. Comprueba la visibilidad de borradores y pedidos, denegación de escrituras, inventario negativo y límites de fotos. No utiliza datos reales ni conecta con Supabase. Por ejemplo, desde la raíz del proyecto:
+
+```sh
+npm install --prefix /tmp/joyeria-pg-validation --no-save @electric-sql/pglite@0.6.3
+PGLITE_MODULE=/tmp/joyeria-pg-validation/node_modules/@electric-sql/pglite/dist/index.js node supabase/tests/isolated-schema.mjs
+```
+
+Esta prueba **no cubre** Storage, JWT real, API de Supabase, múltiples conexiones concurrentes ni funciones de escritura, que aún faltan. No debe usarse para certificar el despliegue de producción.

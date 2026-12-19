@@ -7,7 +7,7 @@ import {
   fallbackTheme,
 } from "../data/fallbackData";
 import type { BankInfo, Category, HomeCopy, Product, SocialLink, StoreData, ThemeToken } from "../types/content";
-import { csvBoolean, csvNumber, csvText, loadCsv } from "./csv";
+import { csvBoolean, csvNumber, csvText, loadCsv } from "../lib/csv";
 
 const env = import.meta.env;
 

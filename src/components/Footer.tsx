@@ -1,0 +1,2 @@
+import type { StoreData } from "../types/content";
+export function Footer({ data }: { data: StoreData }) { return <footer><div className="footer-brand"><strong>JOYERÍA ROCHA</strong><span>Un detalle para recordar.</span><small>{data.home.location}</small></div><div className="footer-links">{data.socials.map(social => <a key={social.url} href={social.url} target="_blank" rel="noreferrer">{social.label} ↗</a>)}</div><span className="footer-note">HECHO CON CUIDADO EN GRANADA</span></footer>; }

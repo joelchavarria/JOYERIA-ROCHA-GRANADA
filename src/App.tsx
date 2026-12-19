@@ -1,0 +1,54 @@
+import { Gem } from "lucide-react";
+import type { CSSProperties } from "react";
+import { useStoreData } from "./hooks/useStoreData";
+import { useStoreNavigation } from "./hooks/useStoreNavigation";
+import { useSelection } from "./hooks/useSelection";
+import { Header } from "./components/Header";
+import { Footer } from "./components/Footer";
+import { HomePage } from "./pages/HomePage";
+import { CatalogPage } from "./pages/CatalogPage";
+import { CartPage } from "./pages/CartPage";
+import { ManagementPreview } from "./ManagementPreview";
+export function App() {
+  const data = useStoreData();
+  const { route, navigate } = useStoreNavigation();
+  const { cart, setCart, addToCart } = useSelection();
+
+  if (!data) {
+    return (
+      <main className="loading">
+        <Gem aria-hidden="true" />
+        <span>Cargando tienda...</span>
+      </main>
+    );
+  }
+
+  if (import.meta.env.DEV && window.location.pathname === "/gestion-vista-previa") {
+    return <ManagementPreview data={data} />;
+  }
+
+  const whatsapp = data.home.whatsapp ?? "";
+  const whatsappUrl = `https://wa.me/${whatsapp.replace(/\D/g, "")}`;
+  const appStyle = {
+    "--primary": data.theme.primary,
+    "--accent": data.theme.accent,
+    "--ink": data.theme.ink,
+    "--bg": data.theme.background,
+    "--surface": data.theme.surface,
+  } as CSSProperties;
+
+  return (
+    <main style={appStyle}>
+      <Header data={data} route={route} navigate={navigate} cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} />
+      {route === "/seleccion" ? (
+        <CartPage cart={cart} setCart={setCart} navigate={navigate} whatsappUrl={whatsappUrl} />
+      ) : route === "/catalogo" ? (
+        <CatalogPage data={data} whatsappUrl={whatsappUrl} navigate={navigate} addToCart={addToCart} />
+      ) : (
+        <HomePage data={data} whatsappUrl={whatsappUrl} navigate={navigate} addToCart={addToCart} />
+      )}
+      <Footer data={data} />
+    </main>
+  );
+}
+
