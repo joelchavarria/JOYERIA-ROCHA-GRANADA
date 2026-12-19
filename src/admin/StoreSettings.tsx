@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { adminClient } from './client';
+import { whatsappUrl } from '../domain/publicContact';
 
 type Settings = { business_name: string; address: string | null; whatsapp: string | null; payment_details: string | null };
 const empty: Settings = { business_name: '', address: '', whatsapp: '', payment_details: '' };
@@ -24,6 +25,7 @@ export function StoreSettings({ online }: { online: boolean }) {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!adminClient || !online || saving || !loaded) return;
+    if (values.whatsapp?.trim() && !whatsappUrl(values.whatsapp)) { setMessage('Introduce un número de WhatsApp válido con código de país, por ejemplo +505 8888 9999.'); return; }
     setSaving(true); setMessage('');
     try {
       const { error } = await adminClient.rpc('save_store_settings', { p_business_name: values.business_name.trim(), p_address: values.address, p_whatsapp: values.whatsapp, p_payment_details: values.payment_details });
@@ -35,7 +37,7 @@ export function StoreSettings({ online }: { online: boolean }) {
     {loading ? <p>Cargando…</p> : <form onSubmit={save}>
       <label>Nombre del negocio<input required maxLength={200} value={values.business_name} onChange={e => setValues({ ...values, business_name: e.target.value })} /></label>
       <label>Dirección<input maxLength={500} value={values.address ?? ''} onChange={e => setValues({ ...values, address: e.target.value })} /></label>
-      <label>WhatsApp o contacto<input maxLength={40} value={values.whatsapp ?? ''} onChange={e => setValues({ ...values, whatsapp: e.target.value })} /></label>
+      <label>WhatsApp con código de país<input maxLength={40} value={values.whatsapp ?? ''} onChange={e => setValues({ ...values, whatsapp: e.target.value })} placeholder="+505 8888 9999" /></label>
       <label>Información para transferencias<textarea maxLength={2000} value={values.payment_details ?? ''} onChange={e => setValues({ ...values, payment_details: e.target.value })} /></label>
       <button disabled={!online || saving || !loaded}>Guardar datos</button>
     </form>}

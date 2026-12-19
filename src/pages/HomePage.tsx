@@ -33,7 +33,7 @@ export function HomePage({ data, whatsappUrl, navigate, addToCart }: Props) {
         <span>Joyas para celebrar lo que importa. Piezas especiales, diseños a medida y atención cercana en Granada.</span>
         <div className="hero-actions">
           <button className="primary-action" type="button" onClick={() => navigate('/catalogo')}>Explorar la colección <ArrowRight size={16} aria-hidden="true" /></button>
-          <a className="hero-text-link" href={whatsappUrl} target="_blank" rel="noreferrer">Hablar con nosotros <span>↗</span></a>
+          {whatsappUrl && <a className="hero-text-link" href={whatsappUrl} target="_blank" rel="noreferrer">Hablar con nosotros <span>↗</span></a>}
         </div>
         <div className="hero-caption"><span>01 / 03</span><span>PIEZAS PARA RECORDAR</span></div>
       </div>
@@ -50,7 +50,7 @@ export function HomePage({ data, whatsappUrl, navigate, addToCart }: Props) {
         <div className="gallery-item gallery-small"><img src="/products/joyeria-rocha-03.jpg" alt="Pieza de joyería de la tienda" loading="lazy" /><span>02 / HECHO PARA TI</span></div>
         <div className="gallery-copy"><span>PIEZAS QUE CUENTAN HISTORIAS</span><h3>La belleza está<br /><em>en los detalles.</em></h3><p>Una joya puede guardar un recuerdo, celebrar un comienzo o acompañarte todos los días.</p><button type="button" onClick={() => navigate('/catalogo')}>Explorar catálogo <ArrowRight size={16} /></button></div>
       </section>}
-    <section className="atelier section" id="personalizados"><div className="atelier-image"><img src="/products/joyeria-rocha-04.jpg" alt="Una joya de Joyería Rocha" loading="lazy" /></div><div className="atelier-copy"><p className="eyebrow">UNA IDEA, UNA JOYA</p><h2>Imaginada por ti.<br /><em>Creada para ti.</em></h2><p>Cuéntanos qué tienes en mente. Te acompañamos con diseños personalizados, recreación de piezas y reparación de joyas.</p><a className="primary-action compact" href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Hablemos de tu idea</a><div className="atelier-location"><MapPin size={16} /> {data.home.location}</div></div></section>
+    <section className="atelier section" id="personalizados"><div className="atelier-image"><img src="/products/joyeria-rocha-04.jpg" alt="Una joya de Joyería Rocha" loading="lazy" /></div><div className="atelier-copy"><p className="eyebrow">UNA IDEA, UNA JOYA</p><h2>Imaginada por ti.<br /><em>Creada para ti.</em></h2><p>Cuéntanos qué tienes en mente. Te acompañamos con diseños personalizados, recreación de piezas y reparación de joyas.</p>{whatsappUrl && <a className="primary-action compact" href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Hablemos de tu idea</a>}<div className="atelier-location"><MapPin size={16} /> {data.home.location}</div></div></section>
     <PaymentsSection data={data} />
   </>;
 }

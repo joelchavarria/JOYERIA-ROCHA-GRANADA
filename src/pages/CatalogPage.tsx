@@ -198,14 +198,14 @@ export function CatalogPage({
               {data.catalogError ? (
                 <>
                   <h3>No pudimos cargar el catálogo</h3>
-                  <p>Inténtalo más tarde o consulta por WhatsApp.</p>
-                  <a className="primary-action" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar por WhatsApp</a>
+                  <p>Inténtalo más tarde.</p>
+                  {whatsappUrl && <a className="primary-action" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar por WhatsApp</a>}
                 </>
               ) : data.products.length === 0 ? (
                 <>
                   <h3>Estamos preparando nuestra colección</h3>
                   <p>Mientras tanto, escríbenos para conocer las piezas disponibles.</p>
-                  <a className="primary-action" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar por WhatsApp</a>
+                  {whatsappUrl && <a className="primary-action" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar por WhatsApp</a>}
                 </>
               ) : (
                 <>

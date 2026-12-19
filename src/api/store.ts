@@ -9,6 +9,7 @@ import {
 import type { BankInfo, Category, HomeCopy, Product, SocialLink, StoreData, ThemeToken } from "../types/content";
 import { loadSupabaseCatalog } from "./supabaseCatalog";
 import { csvBoolean, csvNumber, csvText, loadCsv } from "../lib/csv";
+import { withoutUnmanagedContact } from "../domain/publicContact";
 
 const env = import.meta.env;
 
@@ -75,11 +76,13 @@ export async function loadStoreData(): Promise<StoreData> {
   const url = env.VITE_SUPABASE_URL?.trim();
   const key = env.VITE_SUPABASE_ANON_KEY?.trim();
   if (!url && !key) return base;
-  if (!url || !key) return { ...base, products: [], categories: [], catalogError: true };
+  // CSV and fallback contacts must never survive a switch to managed Supabase.
+  const safeBase = withoutUnmanagedContact(base);
+  if (!url || !key) return { ...safeBase, products: [], categories: [], catalogError: true };
   try {
     const catalog = await loadSupabaseCatalog(url, key);
-    return { ...base, ...catalog };
+    return { ...safeBase, categories: catalog.categories, products: catalog.products, home: { ...safeBase.home, whatsapp: catalog.contact } };
   } catch {
-    return { ...base, products: [], categories: [], catalogError: true };
+    return { ...safeBase, products: [], categories: [], catalogError: true };
   }
 }

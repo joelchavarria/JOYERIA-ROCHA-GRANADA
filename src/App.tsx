@@ -9,6 +9,7 @@ import { HomePage } from "./pages/HomePage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { CartPage } from "./pages/CartPage";
 import { ManagementPreview } from "./ManagementPreview";
+import { whatsappUrl as makeWhatsappUrl } from "./domain/publicContact";
 export function App() {
   const data = useStoreData();
   const { route, navigate } = useStoreNavigation();
@@ -27,8 +28,7 @@ export function App() {
     return <ManagementPreview data={data} />;
   }
 
-  const whatsapp = data.home.whatsapp ?? "";
-  const whatsappUrl = `https://wa.me/${whatsapp.replace(/\D/g, "")}`;
+  const whatsappUrl = makeWhatsappUrl(data.home.whatsapp);
   const appStyle = {
     "--primary": data.theme.primary,
     "--accent": data.theme.accent,

@@ -21,7 +21,7 @@ export function CartPage({ cart, setCart, navigate, whatsappUrl }: {
         <button type="button" disabled={locked} aria-label={`Quitar una unidad de ${product.name}`} onClick={() => setCart(items => items.flatMap(item => item.product.id !== product.id ? [item] : item.quantity > 1 ? [{ ...item, quantity: item.quantity - 1 }] : []))}>−</button>
         <button type="button" disabled={locked} aria-label={`Agregar una unidad de ${product.name}`} onClick={() => setCart(items => items.map(item => item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item))}>+</button>
       </div></article>)}</div><p><strong>Total estimado: {totalText}</strong></p><p>Los precios y la disponibilidad se confirman con la tienda.</p>
-      {!displayForm && <><p>Puedes consultar esta selección directamente con la tienda; se abrirá WhatsApp para que revises y envíes el mensaje.</p><a className="primary-action compact" href={`${whatsappUrl}?text=${message}`} target="_blank" rel="noreferrer">Consultar selección por WhatsApp ↗</a></>}
+      {!displayForm && whatsappUrl && <><p>Puedes consultar esta selección directamente con la tienda; se abrirá WhatsApp para que revises y envíes el mensaje.</p><a className="primary-action compact" href={`${whatsappUrl}?text=${message}`} target="_blank" rel="noreferrer">Consultar selección por WhatsApp ↗</a></>}
     </>}
     {displayForm && <OrderForm cart={cart} whatsappUrl={whatsappUrl} onLock={setLocked} />}
     <button className="primary-action compact" type="button" onClick={() => navigate('/catalogo')}>Seguir viendo el catálogo</button>

@@ -59,10 +59,10 @@ export function ProductCard({
           </div>
         </dl>
         <button className="cart-add" type="button" disabled={product.stock <= 0 && product.madeToOrder === false} onClick={() => addToCart(product)}>Agregar a mi selección</button>
-        <a href={`${whatsappUrl}?text=${message}`} target="_blank" rel="noreferrer">
+        {whatsappUrl && <a href={`${whatsappUrl}?text=${message}`} target="_blank" rel="noreferrer">
           <MessageCircle size={18} aria-hidden="true" />
           Consultar
-        </a>
+        </a>}
       </div>
     </article>
   );
