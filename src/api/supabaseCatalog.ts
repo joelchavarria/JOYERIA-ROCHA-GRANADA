@@ -16,7 +16,7 @@ export async function loadSupabaseCatalog(url: string, publicKey: string): Promi
     throw new Error("La URL de Supabase debe usar HTTPS");
   }
   if (publicKey.startsWith("sb_secret_")) throw new Error("Se requiere una clave publicable");
-  const client = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const client = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `rocha-public-${crypto.randomUUID()}` } });
   const [categories, products, variants, photos, contact] = await Promise.all([
     client.from("categories").select("id,name,sort_order").order("sort_order"),
     client.from("products").select("id,name,category_id,description,material,featured").eq("status", "published"),
