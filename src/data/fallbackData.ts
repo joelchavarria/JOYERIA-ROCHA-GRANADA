@@ -50,7 +50,7 @@ export const fallbackHome: HomeCopy[] = [
 ];
 
 export const fallbackTheme: ThemeToken[] = [
-  { key: "primary", value: "#650f2a" },
+  { key: "primary", value: "#6e0b14" },
   { key: "accent", value: "#ae8a46" },
   { key: "ink", value: "#321c25" },
   { key: "background", value: "#f8f5f4" },

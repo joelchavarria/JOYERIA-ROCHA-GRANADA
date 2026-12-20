@@ -920,7 +920,7 @@ footer { background: #24201d; color: #e9dfd1; padding: 56px clamp(24px,7vw,112px
 /* Shared Rocha identity: deep burgundy, pearl and champagne. Values configured by
    the store remain the source of truth; all overrides are scoped to the shop. */
 main.storefront {
-  --primary: #650f2a;
+  --primary: #6e0b14;
   --accent: #ae8a46;
   --ink: #321c25;
   --bg: #f8f5f4;

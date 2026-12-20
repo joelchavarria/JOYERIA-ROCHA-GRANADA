@@ -2,7 +2,7 @@
 body main.admin-shell {
   --admin-ink: #321c25;
   --admin-muted: #75616a;
-  --admin-primary: #650f2a;
+  --admin-primary: #6e0b14;
   --admin-gold: #ae8a46;
   --admin-line: #e8dfe2;
   color-scheme: light;
@@ -36,7 +36,7 @@ body main.admin-shell {
 .admin-shell .admin-nav-label { color: #dec0cb; padding-left: 16px; margin: 0 0 16px; font-size: 9px; font-weight: 600; letter-spacing: .18em; }
 .admin-shell .admin-sidebar nav { display: grid; align-items: stretch; justify-self: auto; gap: 5px; padding: 0; background: transparent; border: 0; border-radius: 0; }
 .admin-shell .admin-sidebar nav button { display: flex; width: 100%; align-items: center; gap: 13px; margin: 0; padding: 13px 16px; border: 1px solid transparent; border-radius: 7px; min-height: 47px; color: #f1e0e6; background: transparent; font-size: 13px; font-weight: 500; text-align: left; }
-.admin-shell .admin-sidebar nav button:hover { background: #7b1634; color: #fff; }
+.admin-shell .admin-sidebar nav button:hover { background: #8a1320; color: #fff; }
 .admin-shell .admin-sidebar nav button.is-active { background: #84253f; border-color: #a64f68; color: #fff; }
 .admin-shell .admin-sidebar nav button.is-active svg { color: #e0c490; }
 .admin-shell .admin-nav-dot { width: 5px; height: 5px; margin-left: auto; background: #e0c490; border-radius: 50%; }
@@ -52,7 +52,7 @@ body main.admin-shell {
 .admin-shell .admin-page-heading p:last-child { margin-bottom: 0; font-size: 12px; }
 .admin-shell .admin-eyebrow { margin: 0 0 9px; color: #85672f; font-size: 9px; font-weight: 700; letter-spacing: .16em; }
 .admin-shell .admin-date { font-size: 11px; color: var(--admin-muted); }
-.admin-shell section { margin: 0 0 22px; padding: clamp(20px, 2.7vw, 32px); background: #fff; border: 1px solid var(--admin-line); border-radius: 12px; box-shadow: 0 3px 12px #650f2a05; }
+.admin-shell section { margin: 0 0 22px; padding: clamp(20px, 2.7vw, 32px); background: #fff; border: 1px solid var(--admin-line); border-radius: 12px; box-shadow: 0 3px 12px #6e0b1405; }
 .admin-shell section > p { max-width: 80ch; font-size: 13px; }
 .admin-shell form { display: grid; gap: 12px; margin: 22px 0 0; }
 .admin-shell form > button { justify-self: start; margin-top: 6px; }
@@ -66,7 +66,7 @@ body main.admin-shell {
 .admin-shell input[type='file'] { padding: 9px; }
 .admin-shell input[type='file']::file-selector-button { padding: 8px 10px; margin-right: 12px; border: 0; border-radius: 4px; background: #f2e9ed; color: var(--admin-primary); font: inherit; cursor: pointer; }
 .admin-shell button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; margin: 4px 6px 4px 0; padding: 11px 16px; border: 1px solid var(--admin-primary); border-radius: 6px; background: var(--admin-primary); color: #fff; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
-.admin-shell button:not(:disabled):hover { background: #7b1634; border-color: #7b1634; }
+.admin-shell button:not(:disabled):hover { background: #8a1320; border-color: #8a1320; }
 .admin-shell button:disabled { background: #eee5e8; color: #77646b; border-color: #dbcbd1; opacity: 1; cursor: not-allowed; }
 .admin-shell button.admin-button-secondary { background: #fff; color: #571f34; border-color: #cbb6c0; }
 .admin-shell button.admin-button-secondary:hover { background: #f6eef1; }
@@ -142,7 +142,7 @@ body main.admin-shell {
 .admin-shell .admin-footer span { color: #806773; }
 .admin-shell.admin-shell-login .admin-layout { display: block; }
 .admin-shell.admin-shell-login .admin-workspace { max-width: 100%; padding: 48px 20px 20px; }
-.admin-shell.admin-shell-login .admin-login-card { max-width: 480px; margin: 0 auto; padding: 40px; box-shadow: 0 12px 50px #650f2a09; }
+.admin-shell.admin-shell-login .admin-login-card { max-width: 480px; margin: 0 auto; padding: 40px; box-shadow: 0 12px 50px #6e0b1409; }
 .admin-shell .admin-login-emblem { width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: 25px; background: #f3f0e9; border-radius: 16px; color: #997a42; }
 .admin-shell .admin-login-card h1 { font-size: 29px; line-height: 1.25; }
 .admin-shell .admin-login-card > p { margin-top: 15px; font-size: 12px; }
