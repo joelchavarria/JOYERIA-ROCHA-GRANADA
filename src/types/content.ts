@@ -7,8 +7,11 @@ export type Category = {
 
 export type Product = {
   id: string;
+  productId?: string;
   variantId?: string;
   variantLabel?: string;
+  color?: string | null;
+  size?: string | null;
   currency?: string;
   madeToOrder?: boolean;
   /** Published presentation without a priced, active variant; never orderable. */

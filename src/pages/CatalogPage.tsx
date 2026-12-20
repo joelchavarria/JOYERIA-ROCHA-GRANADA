@@ -1,24 +1,31 @@
-import { useMemo, useReducer } from "react";
+import { useMemo, useReducer, useState } from "react";
 import { ChevronDown, Gem, Search, SlidersHorizontal } from "lucide-react";
 import type { Product, StoreData } from "../types/content";
-import type { Route } from "../domain/storefront";
+import type { CartItem, Route } from "../domain/storefront";
 import { formatPrice } from "../domain/storefront";
 import { catalogFilterReducer, initialCatalogFilters, normalize } from "../domain/catalog";
 import type { SortOption } from "../domain/catalog";
 import { ProductCard } from "../components/ProductCard";
+import { ProductDetailModal } from "../components/ProductDetailModal";
+import { groupCatalogProducts } from "../domain/catalogGroups";
 import { compareProductPrices, matchesAvailability, matchesPriceLimit } from "../domain/productAvailability";
 export function CatalogPage({
   data,
   whatsappUrl,
   navigate,
   addToCart,
+  cart,
 }: {
   data: StoreData;
   whatsappUrl: string;
   navigate: (route: Route) => void;
-  addToCart: (product: Product) => void;
+  addToCart: (product: Product, quantity?: number) => void;
+  cart: CartItem[];
 }) {
   const [filters, dispatchFilters] = useReducer(catalogFilterReducer, initialCatalogFilters);
+  const [openedProduct, setOpenedProduct] = useState<Product | null>(null);
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const allGroups = useMemo(() => groupCatalogProducts(data.products), [data.products]);
 
   const categoryById = useMemo(() => new Map(data.categories.map((category) => [category.id, category])), [data]);
   const materials = useMemo(
@@ -54,6 +61,7 @@ export function CatalogPage({
       return Number(b.featured) - Number(a.featured) || b.stock - a.stock;
     });
   }, [categoryById, data.products, filters, mixedCurrencies]);
+  const matchingGroups = useMemo(() => [...groupCatalogProducts(filteredProducts).values()], [filteredProducts]);
 
   const resetFilters = () => {
     dispatchFilters({ type: "reset" });
@@ -75,7 +83,8 @@ export function CatalogPage({
       </section>
 
       <section className="catalog-layout">
-        <aside className="filter-panel" aria-label="Filtros del catálogo">
+        <button className="catalog-filter-toggle" type="button" aria-controls="catalog-filters" aria-expanded={filtersExpanded} onClick={() => setFiltersExpanded(value => !value)}><SlidersHorizontal size={17} aria-hidden="true" />{filtersExpanded ? "Ocultar filtros" : "Mostrar filtros"}<ChevronDown size={17} aria-hidden="true" /></button>
+        <aside id="catalog-filters" className={`filter-panel catalog-filter-panel${filtersExpanded ? " is-open" : ""}`} aria-label="Filtros del catálogo">
           <div className="filter-title">
             <SlidersHorizontal size={18} aria-hidden="true" />
             Filtros
@@ -168,7 +177,7 @@ export function CatalogPage({
         <div className="catalog-results">
           <div className="catalog-toolbar">
             <div>
-              <p>{filteredProducts.length} productos</p>
+              <p>{matchingGroups.length} {matchingGroups.length === 1 ? "producto" : "productos"}</p>
               <h2>{filters.activeCategory === "todos" ? "Todas las piezas" : categoryById.get(filters.activeCategory)?.name}</h2>
             </div>
             <label className="sort-field">
@@ -188,13 +197,13 @@ export function CatalogPage({
 
           {filteredProducts.length > 0 ? (
             <div className="catalog-grid">
-              {filteredProducts.map((product) => (
+              {matchingGroups.map(([product]) => (
                 <ProductCard
-                  key={product.id}
+                  key={product.productId ?? product.id}
                   category={categoryById.get(product.categoryId)}
                   product={product}
-                  whatsappUrl={whatsappUrl}
-                  addToCart={addToCart}
+                  variants={allGroups.get(product.productId ?? product.id) ?? [product]}
+                  onOpen={() => setOpenedProduct(product)}
                 />
               ))}
             </div>
@@ -226,6 +235,17 @@ export function CatalogPage({
           )}
         </div>
       </section>
+      {openedProduct && <ProductDetailModal
+        key={openedProduct.productId ?? openedProduct.id}
+        product={openedProduct}
+        variants={allGroups.get(openedProduct.productId ?? openedProduct.id) ?? [openedProduct]}
+        category={categoryById.get(openedProduct.categoryId)}
+        cart={cart}
+        whatsappUrl={whatsappUrl}
+        addToCart={addToCart}
+        onClose={() => setOpenedProduct(null)}
+        onViewCart={() => { setOpenedProduct(null); navigate("/seleccion"); }}
+      />}
     </>
   );
 }

@@ -1,13 +1,10 @@
-import { Instagram } from "lucide-react";
-import type { StoreData } from "../types/content";
+import { ShoppingBag } from "lucide-react";
 import type { Route } from "../domain/storefront";
 export function Header({
-  data,
   route,
   navigate,
   cartCount,
 }: {
-  data: StoreData;
   route: Route;
   navigate: (route: Route) => void;
   cartCount: number;
@@ -24,12 +21,10 @@ export function Header({
         <button className={route === "/catalogo" ? "active" : ""} aria-current={route === "/catalogo" ? "page" : undefined} type="button" onClick={() => navigate("/catalogo")}>
           Catálogo
         </button>
-        <button type="button" className={route === "/seleccion" ? "active" : ""} aria-current={route === "/seleccion" ? "page" : undefined} onClick={() => navigate("/seleccion")}>Selección ({cartCount})</button>
-        <a href="/#servicios">Servicios</a>
       </nav>
-      <a className="icon-link" href={data.home.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
-        <Instagram size={20} aria-hidden="true" />
-      </a>
+      <button className={`header-cart${route === "/seleccion" ? " active" : ""}`} type="button" onClick={() => navigate("/seleccion")} aria-label={`Ver carrito (${cartCount})`} title="Ver carrito">
+        <ShoppingBag size={21} aria-hidden="true" /><span aria-hidden="true">{cartCount}</span>
+      </button>
     </header>
   );
 }

@@ -1183,23 +1183,79 @@ main.storefront {
   overflow-wrap: anywhere;
 }
 .storefront .footer-address svg { flex-shrink: 0; margin-top: 1px; }
-.storefront .footer-socials { grid-column: 3; display: flex; flex-wrap: wrap; gap: 8px; }
+.storefront .footer-socials { grid-column: 3; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: transparent; border: 0; justify-self: end; overflow: visible; }
 .storefront .footer-socials a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
   color: #fff;
   border: 1px solid #ffffff66;
   border-radius: 50%;
   transition: background-color .15s ease;
 }
 .storefront .footer-socials a:hover { background: #ffffff1f; }
+.storefront .footer-socials svg { flex-shrink: 0; }
 .storefront .footer-socials a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @media (max-width: 720px) {
   .storefront .site-footer { grid-template-columns: 1fr auto; gap: 12px 16px; padding: 18px 20px; }
   .storefront .site-footer .footer-brand strong { font-size: .95rem; }
   .storefront .footer-socials { grid-column: 2; grid-row: 1; gap: 6px; }
   .storefront .footer-address { grid-column: 1 / -1; grid-row: 2; font-size: .8rem; }
+}
+
+/* Compact navigation keeps the shopping bag accessible on every store page. */
+.storefront .topbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 84px;
+  gap: 20px;
+  padding-block: 8px;
+}
+.storefront .brand-logo { width: 68px; height: 68px; }
+.storefront .topbar nav { grid-column: 2; grid-row: 1; justify-self: center; gap: 24px; }
+.storefront .topbar nav button { padding-inline: 16px; font-size: .85rem; }
+.storefront .header-cart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  font-weight: 700;
+}
+.storefront .header-cart.active,
+.storefront .header-cart:hover { background: var(--shop-soft); border-color: var(--primary); }
+.storefront .header-cart:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.storefront .catalog-hero { padding: 16px clamp(20px, 5vw, 64px) 24px; }
+.storefront .catalog-hero h1 { margin-top: 8px; max-width: none; font-size: clamp(1.8rem, 3vw, 2.65rem); line-height: 1.15; }
+.storefront .catalog-hero p { margin-top: 10px; font-size: .95rem; line-height: 1.5; }
+.storefront .catalog-hero > div { font-size: .8rem; }
+.storefront .catalog-toolbar h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
+.storefront .filter-panel { top: 100px; }
+.storefront .cart-controls { flex-wrap: wrap; }
+.storefront .cart-controls .cart-remove { width: auto; min-width: 68px; padding-inline: 12px; font-size: .85rem; }
+@media (max-width: 980px) {
+  .storefront .filter-panel { position: static; }
+}
+@media (max-width: 720px) {
+  .storefront .topbar { min-height: 72px; padding: 8px 16px; gap: 10px; }
+  .storefront .brand-logo { width: 56px; height: 56px; }
+  .storefront .topbar nav { grid-column: 2; grid-row: 1; justify-self: center; gap: 6px; }
+  .storefront .topbar nav button { padding-inline: 8px; font-size: .75rem; letter-spacing: 0; }
+  .storefront .header-cart { min-width: 54px; gap: 5px; padding-inline: 8px; }
+  .storefront .catalog-hero { padding: 10px 20px 18px; }
+  .storefront .catalog-hero h1 { margin-top: 4px; }
+  .storefront .catalog-hero p { font-size: .85rem; margin-top: 7px; }
+  .storefront :is(.brand-about, .brand-services) { scroll-margin-top: 88px; }
+}
+@media (max-width: 480px) {
+  .storefront .cart-controls { grid-column: 1 / -1; justify-content: flex-end; }
 }

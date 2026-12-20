@@ -1,8 +1,8 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
-import { AdminApp } from "./admin/AdminApp";
+const AdminApp = lazy(() => import("./admin/AdminApp").then(module => ({ default: module.AdminApp })));
 
 const isManagement = window.location.pathname === "/gestion-rocha";
 if (isManagement) {
@@ -17,4 +17,4 @@ if (isManagement) {
     });
   }
 }
-createRoot(document.getElementById("root")!).render(<StrictMode>{isManagement ? <AdminApp /> : <App />}</StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Suspense fallback={<main className="loading"><span>Cargando tienda…</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></StrictMode>);

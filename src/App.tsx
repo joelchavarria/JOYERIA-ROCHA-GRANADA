@@ -13,7 +13,7 @@ import { whatsappUrl as makeWhatsappUrl } from "./domain/publicContact";
 export function App() {
   const data = useStoreData();
   const { route, navigate } = useStoreNavigation();
-  const { cart, setCart, addToCart } = useSelection();
+  const { cart, setCart, addToCart } = useSelection(data?.catalogError ? undefined : data?.products);
 
   if (!data) {
     return (
@@ -39,11 +39,11 @@ export function App() {
 
   return (
     <main className="storefront" style={appStyle}>
-      <Header data={data} route={route} navigate={navigate} cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} />
+      <Header route={route} navigate={navigate} cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} />
       {route === "/seleccion" ? (
-        <CartPage cart={cart} setCart={setCart} navigate={navigate} whatsappUrl={whatsappUrl} />
+        <CartPage cart={cart} setCart={setCart} navigate={navigate} whatsappUrl={whatsappUrl} catalogUnavailable={data.catalogError} />
       ) : route === "/catalogo" ? (
-        <CatalogPage data={data} whatsappUrl={whatsappUrl} navigate={navigate} addToCart={addToCart} />
+        <CatalogPage data={data} whatsappUrl={whatsappUrl} navigate={navigate} addToCart={addToCart} cart={cart} />
       ) : (
         <HomePage data={data} whatsappUrl={whatsappUrl} navigate={navigate} />
       )}

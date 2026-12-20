@@ -55,14 +55,14 @@ export async function loadSupabaseCatalog(url: string, publicKey: string): Promi
     withActiveVariants.add(product.id);
     const variantLabel = [variant.color, variant.size ? `Talla ${variant.size}` : null].filter(Boolean).join(" · ");
     const images = photoUrls.get(product.id) ?? [];
-    output.push({ id: variant.id, variantId: variant.id, variantLabel, name: product.name, categoryId: product.category_id ?? "", price: variant.price_minor / minorUnitDivisor(variant.currency), currency: variant.currency, stock: variant.stock_quantity, madeToOrder: variant.made_to_order, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
+    output.push({ id: variant.id, productId: product.id, variantId: variant.id, variantLabel, color: variant.color, size: variant.size, name: product.name, categoryId: product.category_id ?? "", price: variant.price_minor / minorUnitDivisor(variant.currency), currency: variant.currency, stock: variant.stock_quantity, madeToOrder: variant.made_to_order, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
   }
   for (const product of productMap.values()) {
     if (withActiveVariants.has(product.id)) continue;
     const images = photoUrls.get(product.id) ?? [];
     // Numeric placeholders keep the legacy catalog shape. inquiryOnly prevents
     // displaying these values, filtering them as prices/stock, or placing orders.
-    output.push({ id: product.id, inquiryOnly: true, name: product.name, categoryId: product.category_id ?? "", price: 0, stock: 0, madeToOrder: false, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
+    output.push({ id: product.id, productId: product.id, color: null, size: null, inquiryOnly: true, name: product.name, categoryId: product.category_id ?? "", price: 0, stock: 0, madeToOrder: false, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
   }
   // Release any downloaded objects that no longer belong to a visible product.
   const shown = new Set(output.flatMap(product => product.imageUrls ?? []));
