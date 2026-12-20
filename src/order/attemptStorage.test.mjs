@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadAttempt, persistAttempt } from './attemptStorage.ts';
+import { isOrderResponse, loadAttempt, persistAttempt } from './attemptStorage.ts';
 
 function storage() {
   const map = new Map();
@@ -29,4 +29,13 @@ test('rejects corrupt and malformed stored requests and reports disabled storage
   assert.equal(loadAttempt(unavailable), null);
   assert.equal(persistAttempt(unavailable, original), false);
   assert.equal(persistAttempt(unavailable, null), false);
+});
+
+
+test('only a complete persisted-order response can enable the WhatsApp step', () => {
+  const saved = { reference: 'P-123', status: 'requested', lines: [{ product_name: 'Anillo', variant_label: 'Dorado / 7', quantity: 2, unit_price_minor: '2500', currency: 'NIO' }] };
+  assert.equal(isOrderResponse(saved), true);
+  for (const invalid of [null, {}, { ...saved, status: 'failed' }, { ...saved, reference: '' }, { ...saved, lines: [] }, { ...saved, lines: [{ ...saved.lines[0], quantity: 1000 }] }, { ...saved, lines: [{ ...saved.lines[0], unit_price_minor: 2500 }] }]) {
+    assert.equal(isOrderResponse(invalid), false);
+  }
 });

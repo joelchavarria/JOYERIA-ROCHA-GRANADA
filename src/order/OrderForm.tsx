@@ -3,6 +3,7 @@ import type { CartItem } from '../domain/storefront';
 import { minorUnitDivisor } from '../domain/storefront';
 import { loadTurnstile, type TurnstileApi } from './turnstile';
 import { isOrderResponse, loadAttempt, persistAttempt, type Attempt } from './attemptStorage';
+import { orderFailureMessage } from './requestErrors';
 import './order.css';
 
 function restoredAttempt(): Attempt | null {
@@ -24,7 +25,8 @@ function secureEndpoint(value: string | undefined): value is string {
   if (!value) return false;
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash; } catch { return false; }
 }
-export const orderConfigured = secureEndpoint(rawEndpoint) && !!sitekey;
+// Turnstile is optional; the deployed order service always enforces server-side limits.
+export const orderConfigured = secureEndpoint(rawEndpoint);
 function formattedMinor(value: string, currency: string) {
   const amount = BigInt(value); const divisor = minorUnitDivisor(currency); const scale = BigInt(divisor); const digits = String(divisor).length - 1;
   const fractional = digits ? `.${String(amount % scale).padStart(digits, '0')}` : '';
@@ -57,7 +59,7 @@ export function OrderForm({ cart, whatsappUrl, onLock }: { cart: CartItem[]; wha
   }, [!!snapshot?.result]);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!secureEndpoint(rawEndpoint) || !token || inFlight.current || !navigator.onLine) return;
+    if (!secureEndpoint(rawEndpoint) || (sitekey && !token) || inFlight.current || !navigator.onLine || snapshot?.result) return;
     const phoneDigits = phone.replace(/[^0-9]/g, '');
     if (!snapshot && (!customerName.trim() || phoneDigits.length < 7 || phoneDigits.length > 15 || !/^[+0-9 ().-]+$/.test(phone.trim()))) { setError('Introduce tu nombre y un número de teléfono válido.'); return; }
     const lines = cart.map(item => ({ variantId: item.product.variantId ?? '', quantity: item.quantity }));
@@ -68,20 +70,20 @@ export function OrderForm({ cart, whatsappUrl, onLock }: { cart: CartItem[]; wha
     setSnapshot(current); setError(''); inFlight.current = true; setSending(true);
     const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetch(rawEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...current.payload, turnstileToken: token }), signal: controller.signal });
-      if (!response.ok) throw new Error('Request failed');
+      const response = await fetch(rawEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...current.payload, ...(sitekey ? { turnstileToken: token } : {}) }), signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+      if (!response.ok) { setError(orderFailureMessage(response.status, response.headers.get('retry-after'))); return; }
       const data: unknown = await response.json();
       if (!isOrderResponse(data)) throw new Error('Unexpected response');
       const completed = { ...current, result: data };
       if (!saveAttempt(completed)) { attempt = completed; window.removeEventListener('beforeunload', warning); }
       setSnapshot(completed);
-    } catch { setError('No se pudo confirmar la solicitud. Verifica de nuevo y reintenta sin cambiar los datos para evitar duplicados.'); }
+    } catch { setError(orderFailureMessage()); }
     finally { window.clearTimeout(timeout); setToken(''); try { if (widgetId.current && api.current) api.current.reset(widgetId.current); } finally { inFlight.current = false; setSending(false); } }
   }
   if (!orderConfigured) return null;
-  if (snapshot?.result) return <div className="order-form"><h2>Solicitud creada</h2><p>Tu referencia es <strong>{snapshot.result.reference}</strong>. Ahora puedes revisar el mensaje y enviarlo a la tienda por WhatsApp.</p>{whatsappUrl ? <a className="primary-action compact" href={`${whatsappUrl}?text=${encodeURIComponent(messageForOrder(snapshot))}`} target="_blank" rel="noreferrer">Abrir mensaje en WhatsApp ↗</a> : <p>WhatsApp no está disponible. Conserva la referencia y consulta con la tienda.</p>}<p>Los datos y la referencia se conservan temporalmente en esta pestaña hasta preparar otra solicitud o cerrar la pestaña; el navegador podría restaurarlos al recuperar una sesión.</p>{error && <p role="alert">{error}</p>}<button type="button" onClick={() => { if (!saveAttempt(null)) { setError('No se pudieron borrar los datos guardados en esta pestaña.'); return; } setSnapshot(null); setName(''); setPhone(''); setAddress(''); setNotes(''); }}>Preparar otra solicitud</button></div>;
+  if (snapshot?.result) return <div className="order-form"><h2>Pedido guardado</h2><p role="status">Tu solicitud <strong>{snapshot.result.reference}</strong> ya está guardada en el panel de la tienda. Ahora puedes revisar el mensaje y enviarlo por WhatsApp.</p><ul>{snapshot.result.lines.map((line, index) => <li key={index}>{line.product_name}{line.variant_label ? ` · ${line.variant_label}` : ''} × {line.quantity} — {formattedMinor(line.unit_price_minor, line.currency)} c/u</li>)}</ul><p>Aún no se ha enviado ningún mensaje ni se ha descontado inventario. La tienda confirmará la venta y disponibilidad contigo.</p>{whatsappUrl ? <a className="primary-action compact" href={`${whatsappUrl}?text=${encodeURIComponent(messageForOrder(snapshot))}`} target="_blank" rel="noreferrer">Abrir mensaje en WhatsApp ↗</a> : <p>WhatsApp no está disponible. Conserva la referencia y consulta con la tienda.</p>}<p>Los datos y la referencia se conservan temporalmente en esta pestaña hasta preparar otra solicitud o cerrar la pestaña; el navegador podría restaurarlos al recuperar una sesión.</p>{error && <p role="alert">{error}</p>}<button type="button" onClick={() => { if (!saveAttempt(null)) { setError('No se pudieron borrar los datos guardados en esta pestaña.'); return; } setSnapshot(null); setName(''); setPhone(''); setAddress(''); setNotes(''); }}>Preparar otra solicitud</button></div>;
   return <form className="order-form" onSubmit={submit}><h2>Solicitar estas piezas</h2><p>Completa tus datos para registrar la solicitud y después enviar el mensaje por WhatsApp. La tienda confirmará precios y disponibilidad.</p><p>Para permitir un reintento sin duplicados, los datos de la solicitud se guardan temporalmente en esta pestaña hasta descartarla, preparar otra o cerrar la pestaña. El navegador podría restaurarlos al recuperar una sesión.</p>{isLocked && <div role="status"><p>Estamos conservando esta solicitud en esta pestaña para reintentarla sin duplicados, incluso si recargas. No cambies de dispositivo ni cierres esta pestaña hasta confirmarla. El reintento corresponde a:</p><ul>{snapshot.summary.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}{error && <p role="alert">{error}</p>}
-    <label>Nombre<input required maxLength={120} disabled={isLocked || sending} autoComplete="name" value={customerName} onChange={e => setName(e.target.value)} /></label><label>Teléfono (incluye código de país, por ejemplo +505)<input required type="tel" maxLength={30} disabled={isLocked || sending} autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} /></label><label>Dirección de entrega (opcional)<input maxLength={500} disabled={isLocked || sending} autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} /></label><label>Observaciones (opcional)<textarea maxLength={1000} disabled={isLocked || sending} value={notes} onChange={e => setNotes(e.target.value)} /></label><div ref={widget} /><button className="primary-action compact" disabled={sending || !token || !online}>{sending ? 'Registrando…' : isLocked ? 'Reintentar solicitud' : 'Registrar solicitud'}</button>{isLocked && <button type="button" disabled={sending} onClick={() => { if (window.confirm('La solicitud podría haberse guardado. Consulta con la tienda antes de descartarla para evitar duplicados. ¿Descartar?')) { if (!saveAttempt(null)) { setError('No se pudieron borrar los datos guardados en esta pestaña.'); return; } setSnapshot(null); setError(''); } }}>Descartar intento</button>}</form>;
+    <label>Nombre<input required maxLength={120} disabled={isLocked || sending} autoComplete="name" value={customerName} onChange={e => setName(e.target.value)} /></label><label>Teléfono (incluye código de país, por ejemplo +505)<input required type="tel" maxLength={30} disabled={isLocked || sending} autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} /></label><label>Dirección de entrega (opcional)<input maxLength={500} disabled={isLocked || sending} autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} /></label><label>Observaciones (opcional)<textarea maxLength={1000} disabled={isLocked || sending} value={notes} onChange={e => setNotes(e.target.value)} /></label><div ref={widget} />{!online && <p role="status">Sin conexión. Conéctate para guardar o reintentar tu solicitud.</p>}<button className="primary-action compact" disabled={sending || (!!sitekey && !token) || !online}>{sending ? 'Registrando…' : isLocked ? 'Reintentar solicitud' : 'Registrar solicitud'}</button>{isLocked && <button type="button" disabled={sending} onClick={() => { if (window.confirm('La solicitud podría haberse guardado. Consulta con la tienda antes de descartarla para evitar duplicados. ¿Descartar?')) { if (!saveAttempt(null)) { setError('No se pudieron borrar los datos guardados en esta pestaña.'); return; } setSnapshot(null); setError(''); } }}>Descartar intento</button>}</form>;
 }
 
 /** The retry payload is retained in this tab’s session storage. */

@@ -1,6 +1,8 @@
-# Endpoint de solicitudes — borrador no desplegado
+# Handler de solicitudes y adaptador Edge
 
-`index.ts` ejecuta el handler en Supabase Edge Runtime (Deno). Valida el pedido, verifica el token mediante Turnstile Siteverify y llama al RPC `public.create_order_request` con credenciales de servidor. No reserva inventario, no envía mensajes y no demuestra que el cliente haya enviado WhatsApp. La función no está configurada ni desplegada.
+`handler.mjs` valida el pedido y llama al RPC `public.create_order_request` con credenciales de servidor. El runtime integrado de la web lo ejecuta después de aplicar sus límites persistentes; ver [deploy/README.md](../../../deploy/README.md) para variables y despliegue. No reserva inventario, no envía mensajes y no demuestra que el cliente haya enviado WhatsApp.
+
+`index.ts` sigue siendo un adaptador alternativo para Supabase Edge Runtime (Deno), sin desplegar. Ese modo mantiene Turnstile y gateway obligatorios y no acepta el modo integrado desde cabeceras ni variables públicas. Los requisitos siguientes corresponden a ese adaptador Edge.
 
 ## Requisitos obligatorios de infraestructura
 

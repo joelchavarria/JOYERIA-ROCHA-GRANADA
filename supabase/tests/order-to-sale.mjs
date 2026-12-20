@@ -30,6 +30,10 @@ try {
   await assert.rejects(db.query(`select public.convert_order_to_sale('${saleKey}','${order.id}')`),/must be confirmed/);
   await db.query(`select public.set_order_status('${order.id}','requested','in_conversation')`);
   await db.query(`select public.set_order_status('${order.id}','in_conversation','confirmed')`);
+  // Neither requesting nor confirming the order is a stock reservation or a sale.
+  assert.equal((await db.query(`select stock_quantity from public.product_variants where id='${variant}'`)).rows[0].stock_quantity,5);
+  assert.equal((await db.query('select count(*)::int as n from public.inventory_movements')).rows[0].n,0);
+  assert.equal((await db.query('select count(*)::int as n from public.sales')).rows[0].n,0);
   await db.query(`select public.save_variant('${variant}','${product}',null,'Dorado','7',9999,'NIO',false,true)`);
   const conversion=`select public.convert_order_to_sale('${saleKey}','${order.id}') as id`;
   const id=(await db.query(conversion)).rows[0].id;
@@ -40,11 +44,15 @@ try {
   await assert.rejects(db.query(`select public.convert_order_to_sale('30000000-0000-0000-0000-000000000003','${order.id}')`),/already has a sale/);
   await db.query(`select public.set_order_status('${order.id}','confirmed','completed')`);
   assert.equal((await db.query(conversion)).rows[0].id,id);
+  assert.equal((await db.query(`select stock_quantity from public.product_variants where id='${variant}'`)).rows[0].stock_quantity,3);
+  assert.equal((await db.query('select count(*)::int as n from public.inventory_movements')).rows[0].n,1);
   await db.exec('reset role; set role service_role');
   const second=(await db.query(`select public.create_order_request('30000000-0000-0000-0000-000000000004','Cliente','+505 8111-1111',null,null,'[{"variant_id":"${variant}","quantity":3}]'::jsonb) as o`)).rows[0].o;
   await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub','${admin}',false)`);
   await db.query(`select public.set_order_status('${second.id}','requested','in_conversation')`);
   await db.query(`select public.set_order_status('${second.id}','in_conversation','confirmed')`);
+  // Reusing a successful operation ID for another order must not return or create a sale.
+  await assert.rejects(db.query(`select public.convert_order_to_sale('${saleKey}','${second.id}')`),/different operation/);
   await db.query(`select public.adjust_inventory('30000000-0000-0000-0000-000000000005','${variant}',-1,'Venta externa')`);
   await assert.rejects(db.query(`select public.convert_order_to_sale('30000000-0000-0000-0000-000000000006','${second.id}')`),/Insufficient inventory/);
   assert.equal((await db.query('select count(*)::int as n from public.sales')).rows[0].n,1);

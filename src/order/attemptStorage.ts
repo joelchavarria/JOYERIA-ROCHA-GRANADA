@@ -9,7 +9,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isOrderResponse(value: unknown): value is OrderResponse {
   if (!value || typeof value !== 'object') return false;
   const data = value as OrderResponse;
-  return typeof data.reference === 'string' && data.reference.length > 0 && data.reference.length <= 128 && typeof data.status === 'string' && Array.isArray(data.lines) && data.lines.length > 0 && data.lines.length <= 50 && data.lines.every(line => !!line && typeof line.product_name === 'string' && typeof line.variant_label === 'string' && Number.isInteger(line.quantity) && line.quantity > 0 && typeof line.unit_price_minor === 'string' && /^\d{1,30}$/.test(line.unit_price_minor) && /^[A-Z]{3}$/.test(line.currency));
+  return typeof data.reference === 'string' && data.reference.length > 0 && data.reference.length <= 128 && ['requested', 'in_conversation', 'confirmed', 'completed', 'cancelled'].includes(data.status) && Array.isArray(data.lines) && data.lines.length > 0 && data.lines.length <= 50 && data.lines.every(line => !!line && typeof line.product_name === 'string' && line.product_name.length > 0 && typeof line.variant_label === 'string' && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 999 && typeof line.unit_price_minor === 'string' && /^\d{1,30}$/.test(line.unit_price_minor) && /^[A-Z]{3}$/.test(line.currency));
 }
 
 function validAttempt(value: unknown): value is Attempt {
