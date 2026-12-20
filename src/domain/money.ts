@@ -1,4 +1,4 @@
-import { minorUnitDivisor } from './storefront';
+import { minorUnitDivisor } from './storefront.ts';
 
 /** Prices are kept as integer minor units. Unknown or unsafe numeric values are never rounded. */
 export function minorInteger(value: number | string): bigint | null {

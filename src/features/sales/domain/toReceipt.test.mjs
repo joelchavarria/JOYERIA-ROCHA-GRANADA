@@ -10,7 +10,9 @@ const rows = [{ id: '1', product_name: 'Aretes de corazón', variant_label: 'Dor
 test('receipt preserves historical prices, stored address and customer details with exact NIO total', () => {
   const receipt = toReceipt(sale, rows, [], store);
   assert.equal(validateReceipt(receipt).totalMinor, 42000);
-  assert.equal(receipt.sale.paymentStatus, 'unrecorded');
+  assert.equal(receipt.sale.paymentStatus, 'pending');
+  assert.equal(receipt.sale.paidMinor, 0);
+  assert.equal(receipt.sale.balanceMinor, 42000);
   assert.equal(receipt.business.address, store.address);
   assert.equal(receipt.business.logoUrl, '/brand/joyeria-rocha-logo.webp');
   assert.equal(receipt.sale.customerPhone, sale.customer_phone);
@@ -19,10 +21,14 @@ test('receipt preserves historical prices, stored address and customer details w
 
 test('payment status comes only from recorded payments, independent of sale completion or cancellation', () => {
   const payment = amount_minor => ({ amount_minor, status: 'recorded' });
-  assert.equal(toReceipt(sale, rows, [{ amount_minor: '42000', status: 'cancelled' }], store).sale.paymentStatus, 'unrecorded');
-  assert.equal(toReceipt(sale, rows, [payment('10000')], store).sale.paymentStatus, 'partially_paid');
+  assert.equal(toReceipt(sale, rows, [{ amount_minor: '42000', status: 'cancelled' }], store).sale.paymentStatus, 'pending');
+  assert.equal(toReceipt(sale, rows, [payment('10000')], store).sale.paymentStatus, 'pending');
   assert.equal(toReceipt(sale, rows, [payment('20000'), payment(22000)], store).sale.paymentStatus, 'paid');
-  assert.equal(toReceipt(sale, rows, [payment('0')], store).sale.paymentStatus, 'pending');
+  assert.throws(() => toReceipt(sale, rows, [payment('0')], store));
+  const partial = toReceipt(sale, rows, [payment('20000')], store);
+  assert.equal(partial.sale.paidMinor, 20000); assert.equal(partial.sale.balanceMinor, 22000);
+  const paid = toReceipt(sale, rows, [payment('20000'), payment('22000')], store);
+  assert.equal(paid.sale.paidMinor, 42000); assert.equal(paid.sale.balanceMinor, 0);
   const cancelled = toReceipt({ ...sale, status: 'cancelled' }, rows, [payment(42000)], store);
   assert.equal(cancelled.sale.status, 'cancelled'); assert.equal(cancelled.sale.paymentStatus, 'paid');
 });
@@ -44,4 +50,11 @@ test('download names cannot contain paths or unsafe characters', () => {
   assert.equal(receiptFilename('../../V-001?x=1#'), 'Joyeria-Rocha-V-001-x-1.pdf');
   assert.equal(receiptFilename('///'), 'Joyeria-Rocha-comprobante.pdf');
   assert.ok(receiptFilename('a'.repeat(300)).length < 100);
+});
+
+test('receipt rejects mismatched paid totals, outstanding balance or payment status', () => {
+  const document = toReceipt(sale, rows, [{ amount_minor: 20000, status: 'recorded' }], store);
+  for (const altered of [{ balanceMinor: 0 }, { balanceMinor: -1 }, { paidMinor: 0 }, { paidMinor: 0.1 }, { paymentStatus: 'paid' }]) {
+    assert.throws(() => validateReceipt({ ...document, sale: { ...document.sale, ...altered } }));
+  }
 });

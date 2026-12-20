@@ -20,6 +20,8 @@ export type ReceiptSale = {
   currency: string;
   status: "completed" | "cancelled";
   paymentStatus: "unrecorded" | "pending" | "partially_paid" | "paid";
+  paidMinor?: number;
+  balanceMinor?: number;
   customerName?: string;
   customerPhone?: string;
   customerAddress?: string;

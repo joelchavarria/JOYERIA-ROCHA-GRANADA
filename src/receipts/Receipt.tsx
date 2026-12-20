@@ -34,6 +34,8 @@ export function Receipt({ business, sale, onClose, onDownload, downloading = fal
   const reducedMotion = useReducedMotion();
   const calculation = receiptCalculation(business, sale);
   const valid = !!calculation;
+  const paymentAmounts = calculation && sale.paidMinor !== undefined && sale.balanceMinor !== undefined
+    ? { paidMinor: sale.paidMinor, balanceMinor: sale.balanceMinor } : null;
   const date = valid ? formatReceiptDate(sale.createdAt) : "";
 
   return <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value) onClose?.(); }}>
@@ -85,6 +87,7 @@ export function Receipt({ business, sale, onClose, onDownload, downloading = fal
             <tbody role="rowgroup">{sale.lines.map((line, index) => <tr key={line.id} role="row"><td role="cell"><strong>{line.description}</strong>{line.variantLabel && <small>{line.variantLabel}</small>}</td><td role="cell"><span className="receipt-cell-label" aria-hidden="true">Cantidad</span>{line.quantity}</td><td role="cell"><span className="receipt-cell-label" aria-hidden="true">Precio unit.</span>{calculation.format(line.unitPriceMinor)}</td><td role="cell"><span className="receipt-cell-label" aria-hidden="true">Importe</span>{calculation.format(calculation.lineTotals[index])}</td></tr>)}</tbody>
           </table></div>
           <div className="receipt-total"><div><span>Total de la venta</span><small>{sale.currency}</small></div><strong>{calculation.format(calculation.totalMinor)}</strong></div>
+          {paymentAmounts && <dl className="receipt-payments-summary"><div><dt>Recibido</dt><dd>{calculation.format(paymentAmounts.paidMinor)}</dd></div><div><dt>Saldo pendiente</dt><dd>{calculation.format(paymentAmounts.balanceMinor)}</dd></div></dl>}
           <div className="receipt-closing"><p>Gracias por elegir {business.name}.</p><Separator className="my-4 bg-border" /><p className="receipt-footnote">Comprobante comercial · No es una factura fiscal.</p></div>
         </m.article>}
       </div>

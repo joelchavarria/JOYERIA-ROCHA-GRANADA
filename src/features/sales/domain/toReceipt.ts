@@ -1,5 +1,6 @@
 import { ROCHA_BRAND } from '../../../lib/brand.ts';
 import { validateReceipt } from '../../../receipts/document.ts';
+import { paymentBalance } from './payments.ts';
 import type { ReceiptDocument } from '../../../receipts/types';
 import type { SaleLineRecord, SalePaymentRecord, SaleRecord, StoreReceiptRecord } from './types';
 
@@ -19,17 +20,12 @@ export function toReceipt(sale: SaleRecord, rows: SaleLineRecord[], payments: Sa
     sale: {
       reference: sale.reference, createdAt: sale.created_at, currency: sale.currency, status: sale.status,
       customerName: sale.customer_name || undefined, customerPhone: sale.customer_phone || undefined, customerAddress: sale.delivery_address || undefined,
-      paymentStatus: 'unrecorded',
+      paymentStatus: 'pending',
       lines: rows.map(line => ({ id: line.id, description: line.product_name, variantLabel: line.variant_label || undefined, quantity: line.quantity, unitPriceMinor: Number(amount(line.unit_price_minor)) })),
     },
   };
   const calculation = validateReceipt(document);
-  let paid = 0n;
-  let recorded = 0;
-  for (const payment of payments) {
-    if (payment.status !== 'recorded' && payment.status !== 'cancelled') throw new Error('Estado de pago inválido.');
-    if (payment.status === 'recorded') { paid += amount(payment.amount_minor); recorded++; }
-  }
-  document.sale.paymentStatus = recorded === 0 ? 'unrecorded' : paid === 0n ? 'pending' : paid < BigInt(calculation.totalMinor) ? 'partially_paid' : 'paid';
+  Object.assign(document.sale, paymentBalance(calculation.totalMinor, payments));
+  validateReceipt(document);
   return document;
 }

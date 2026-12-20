@@ -38,6 +38,11 @@
 .receipt-dialog .receipt-total span { font-size: 13px; font-weight: 600; }
 .receipt-dialog .receipt-total small { font-size: 10px; color: var(--rocha-muted, #6b4e58); }
 .receipt-dialog .receipt-total strong { font-size: clamp(20px, 3vw, 28px); font-weight: 600; text-align: right; }
+.receipt-dialog .receipt-payments-summary { display: grid; gap: 12px; margin: 16px 0 0; padding-inline: 20px; }
+.receipt-dialog .receipt-payments-summary > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.receipt-dialog .receipt-payments-summary dt { color: var(--rocha-muted, #6b4e58); font-size: 13px; text-transform: none; letter-spacing: 0; }
+.receipt-dialog .receipt-payments-summary dd { margin: 0; color: var(--rocha-primary, #6e0b14); font-size: 15px; font-weight: 600; text-align: right; }
+.receipt-dialog .receipt-payments-summary > div:last-child { border-top: 1px solid var(--rocha-line, #e5d3d5); padding-top: 12px; }
 .receipt-dialog .receipt-closing { margin-top: 28px; text-align: center; }
 .receipt-dialog .receipt-closing > p { margin: 0; color: var(--rocha-primary, #6e0b14); font: 400 16px/1.5 Georgia, serif; }
 .receipt-dialog .receipt-closing .receipt-footnote { color: var(--rocha-muted, #6b4e58); font: 11px/1.6 Arial, sans-serif; }
@@ -84,6 +89,6 @@
   .receipt-dialog .receipt-table td:first-child { width: 45%; }
   .receipt-dialog .receipt-table td:not(:first-child) { text-align: right; }
   .receipt-dialog .receipt-cell-label { display: none; }
-  .receipt-dialog .receipt-total, .receipt-dialog .receipt-closing { break-inside: avoid; }
+  .receipt-dialog .receipt-total, .receipt-dialog .receipt-payments-summary, .receipt-dialog .receipt-closing { break-inside: avoid; }
   .receipt-print-root { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

@@ -59,11 +59,22 @@ export function createReceiptPdf(document: ReceiptDocument, logoPng: string): Ar
     },
   });
   y = (pdf as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 20;
-  if (y + 90 > height - 70) { pdf.addPage(); y = 48; }
+  const showPayments = sale.paidMinor !== undefined && sale.balanceMinor !== undefined;
+  const summaryHeight = showPayments ? 112 : 52;
+  if (y + summaryHeight + 38 > height - 70) { pdf.addPage(); y = 48; }
   pdf.setFillColor(ROCHA_BRAND.primary); pdf.roundedRect(margin, y, content, 52, 5, 5, 'F');
   write(`TOTAL · ${sale.currency}`, margin + 16, y + 31, 170, 12, '#ffffff', true);
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(20); pdf.setTextColor('#ffffff'); pdf.text(totals.format(totals.totalMinor), width - margin - 16, y + 33, { align: 'right' });
-  write(`Gracias por elegir ${business.name}.`, margin, y + 77, content, 10, ROCHA_BRAND.muted);
+  if (showPayments) {
+    write('Recibido', margin + 16, y + 77, content / 2, 11, ROCHA_BRAND.muted);
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(12); pdf.setTextColor(ROCHA_BRAND.ink);
+    pdf.text(totals.format(sale.paidMinor!), width - margin - 16, y + 77, { align: 'right' });
+    line(y + 88);
+    write('Saldo pendiente', margin + 16, y + 109, content / 2, 11, ROCHA_BRAND.primary, true);
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.setTextColor(ROCHA_BRAND.primary);
+    pdf.text(totals.format(sale.balanceMinor!), width - margin - 16, y + 109, { align: 'right' });
+  }
+  write(`Gracias por elegir ${business.name}.`, margin, y + summaryHeight + 25, content, 10, ROCHA_BRAND.muted);
   const pages = pdf.getNumberOfPages();
   for (let page = 1; page <= pages; page++) {
     pdf.setPage(page); line(height - 49);
