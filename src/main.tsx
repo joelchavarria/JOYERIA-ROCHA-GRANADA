@@ -18,4 +18,4 @@ if (isManagement) {
     });
   }
 }
-createRoot(document.getElementById("root")!).render(<StrictMode><Suspense fallback={<main className="loading"><span>Cargando tienda…</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Suspense fallback={<main className="loading" role="status"><span>{isManagement ? 'Cargando administración…' : 'Cargando tienda…'}</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></StrictMode>);

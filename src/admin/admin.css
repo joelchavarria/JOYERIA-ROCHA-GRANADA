@@ -4,7 +4,8 @@ body main.admin-shell {
   --admin-muted: var(--rocha-muted, #6b4e58);
   --admin-primary: var(--rocha-primary, #6e0b14);
   --admin-gold: var(--rocha-accent, #ae8a46);
-  --admin-line: var(--rocha-line, #e5d3d5);
+  --admin-line: color-mix(in srgb, var(--admin-primary) 24%, var(--admin-surface));
+  --admin-control-line: color-mix(in srgb, var(--admin-ink) 55%, var(--admin-surface));
   --admin-surface: var(--rocha-surface, #fff);
   --admin-background: var(--rocha-background, #f8f5f4);
   --admin-soft: var(--rocha-soft, #f8f3f3);
@@ -59,25 +60,25 @@ body main.admin-shell {
 .admin-shell .admin-page-heading p:last-child { margin-bottom: 0; font-size: 12px; }
 .admin-shell .admin-eyebrow { margin: 0 0 9px; color: var(--admin-gold-ink); font-size: 9px; font-weight: 700; letter-spacing: .16em; }
 .admin-shell .admin-date { font-size: 11px; color: var(--admin-muted); }
-.admin-shell section { margin: 0 0 22px; padding: clamp(20px, 2.7vw, 32px); background: var(--admin-surface); border: 1px solid var(--admin-line); border-radius: 12px; box-shadow: 0 3px 12px #6e0b1405; }
+.admin-shell section { margin: 0 0 22px; padding: clamp(20px, 2.7vw, 32px); background: var(--admin-surface); border: 1px solid var(--admin-line); border-radius: 14px; box-shadow: 0 4px 16px #6e0b1408; }
 .admin-shell section > p { max-width: 80ch; font-size: 13px; }
 .admin-shell form { display: grid; gap: 12px; margin: 22px 0 0; }
 .admin-shell form > button { justify-self: start; margin-top: 6px; }
 .admin-shell label { display: grid; gap: 7px; margin: 0; font-size: 12px; font-weight: 600; }
-.admin-shell input, .admin-shell select, .admin-shell textarea { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 11px 13px; border: 1px solid var(--admin-line); border-radius: 7px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 14px; font-weight: 400; }
+.admin-shell input, .admin-shell select, .admin-shell textarea { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 11px 13px; border: 1px solid var(--admin-control-line); border-radius: 8px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 14px; font-weight: 400; }
 .admin-shell select { padding-right: 28px; }
 .admin-shell textarea { min-height: 110px; resize: vertical; }
 .admin-shell input::placeholder, .admin-shell textarea::placeholder { color: var(--admin-muted); opacity: 1; }
 .admin-shell input:disabled, .admin-shell select:disabled, .admin-shell textarea:disabled { color: var(--admin-muted); background: var(--admin-soft); border-color: var(--admin-line); opacity: 1; }
 .admin-shell input[type='checkbox'] { display: inline-block; width: 16px; min-height: 16px; margin: 0 6px 0 0; accent-color: var(--admin-primary); vertical-align: middle; }
 .admin-shell input[type='file'] { padding: 9px; }
-.admin-shell input[type='file']::file-selector-button { padding: 8px 10px; margin-right: 12px; border: 0; border-radius: 4px; background: var(--admin-soft); color: var(--admin-primary); font: inherit; cursor: pointer; }
-.admin-shell button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; margin: 4px 6px 4px 0; padding: 11px 16px; border: 1px solid var(--admin-primary); border-radius: 6px; background: var(--admin-primary); color: #fff; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.admin-shell input[type='file']::file-selector-button { min-height: 44px; padding: 8px 10px; margin-right: 12px; border: 0; border-radius: 4px; background: var(--admin-soft); color: var(--admin-primary); font: inherit; cursor: pointer; }
+.admin-shell button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 4px 6px 4px 0; padding: 11px 16px; border: 1px solid var(--admin-primary); border-radius: 8px; background: var(--admin-primary); color: #fff; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
 .admin-shell button:not(:disabled):hover { background: var(--admin-hover); border-color: var(--admin-hover); }
 .admin-shell button:disabled { background: var(--admin-soft); color: var(--admin-muted); border-color: var(--admin-line); opacity: 1; cursor: not-allowed; }
-.admin-shell button.admin-button-secondary { background: var(--admin-surface); color: var(--admin-primary); border-color: var(--admin-line); }
+.admin-shell button.admin-button-secondary { background: var(--admin-surface); color: var(--admin-primary); border-color: var(--admin-control-line); }
 .admin-shell button.admin-button-secondary:hover { background: var(--admin-soft); }
-.admin-shell button.admin-button-text { min-height: 36px; margin: 0; padding: 4px 0; border: 0; color: var(--admin-primary); background: transparent; font-size: 11px; }
+.admin-shell button.admin-button-text { min-height: 44px; margin: 0; padding: 4px 0; border: 0; color: var(--admin-primary); background: transparent; font-size: 11px; }
 .admin-shell :is(button, input, select, textarea, a, summary):focus-visible { outline: 3px solid var(--admin-gold-ink); outline-offset: 3px; }
 .admin-shell button.admin-mobile-signout { display: none; padding: 9px; margin: 0; background: var(--admin-surface); color: var(--admin-primary); border-color: var(--admin-line); }
 .admin-shell .admin-sidebar :is(button, a):focus-visible { outline-color: var(--admin-on-wine-gold); }
@@ -127,7 +128,7 @@ body main.admin-shell {
 .admin-shell .admin-order:first-of-type { margin-top: 20px; }
 .admin-shell .admin-order h3 { font-size: 14px; }
 .admin-shell .admin-order p, .admin-shell .admin-order li, .admin-shell .admin-order dl { font-size: 12px; }
-.admin-shell .admin-order a { display: inline-flex; min-height: 36px; align-items: center; text-decoration: underline; font-size: 12px; }
+.admin-shell .admin-order a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; font-size: 12px; }
 .admin-shell .admin-order dl { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 7px 16px; padding: 16px; background: var(--admin-soft); border-radius: 6px; margin: 15px 0; }
 .admin-shell .admin-order dt { color: var(--admin-muted); font-weight: 500; }
 .admin-shell .admin-order dd { margin: 0; color: var(--admin-ink); }
@@ -176,7 +177,7 @@ body main.admin-shell {
 .admin-shell .admin-selected-photos img { width: 100%; height: 110px; border-radius: 4px; object-fit: cover; }
 .admin-shell .admin-selected-photos li > span { display: block; margin: 8px 3px; font-size: 11px; color: var(--admin-primary); }
 .admin-shell .admin-selected-photos li > div { display: flex; gap: 4px; }
-.admin-shell .admin-selected-photos button { flex: 1; min-height: 36px; margin: 0; padding: 6px; }
+.admin-shell .admin-selected-photos button { flex: 1; min-height: 44px; margin: 0; padding: 6px; }
 .admin-shell .admin-photo-progress { grid-column: 1 / -1; padding: 13px 18px; border: 1px solid #d7c7a6; border-radius: 8px; background: #fffbf3; }
 .admin-shell .admin-photo-progress p { color: #654e26; }
 
@@ -195,3 +196,34 @@ body main.admin-shell {
   .admin-shell .admin-topbar { padding-inline: 16px; }
   .admin-shell .admin-topbar-actions { gap: 14px; }
 }
+
+/* Clear boundaries and comfortable targets throughout daily store tasks. */
+.admin-shell input:not(:disabled):hover,
+.admin-shell select:not(:disabled):hover,
+.admin-shell textarea:not(:disabled):hover { border-color: var(--admin-muted); }
+.admin-shell :is(input, select, textarea):focus-visible { border-color: var(--admin-primary); outline-offset: 3px; }
+.admin-shell button:not(:disabled):active { box-shadow: inset 0 1px 3px #21060b33; }
+.admin-shell button:disabled { border-style: dashed; }
+.admin-shell .admin-topbar-actions > a { padding: 0 10px; border: 1px solid var(--admin-line); border-radius: 8px; }
+.admin-shell .admin-topbar-actions > a:hover { background: var(--admin-soft); border-color: var(--admin-control-line); }
+.admin-shell .admin-sidebar nav { scrollbar-width: thin; scrollbar-color: var(--admin-on-wine-gold) transparent; }
+.admin-shell .admin-sidebar nav button.is-active { box-shadow: inset 3px 0 var(--admin-on-wine-gold); }
+.admin-shell .admin-stat { border-radius: 12px; box-shadow: 0 2px 10px #6e0b1405; }
+.admin-shell .admin-section-title { padding-bottom: 14px; border-bottom: 1px solid var(--admin-line); }
+.admin-shell label:has(input[type='checkbox']) { min-height: 44px; align-content: center; cursor: pointer; }
+.admin-shell summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
+.admin-shell input[type='checkbox'] { width: 18px; height: 18px; }
+.admin-shell form[aria-busy='true'] button:disabled,
+.admin-shell section[aria-busy='true'] button:disabled { cursor: progress; }
+.admin-shell .admin-photo-picker { transition: border-color .15s ease, background-color .15s ease; }
+.admin-shell .admin-photo-picker:hover,
+.admin-shell .admin-photo-picker:focus-within { border-color: var(--admin-primary); background: var(--admin-surface); }
+@media (max-width: 600px) {
+  .admin-shell label { font-size: 13px; }
+  .admin-shell :is(input, select, textarea) { font-size: 16px; }
+  .admin-shell button { font-size: 13px; }
+  .admin-shell .admin-sidebar nav button { font-size: 11px; }
+  .admin-shell .admin-page-heading p:last-child { font-size: 13px; }
+  .admin-shell .admin-stat > p { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .admin-shell .admin-photo-picker { transition: none; } }

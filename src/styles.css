@@ -59,8 +59,10 @@ main {
   min-height: 100vh;
   display: grid;
   place-items: center;
+  align-content: center;
   gap: 12px;
-  color: var(--accent, #d8ad4f);
+  background: var(--rocha-background, #f8f5f4);
+  color: var(--rocha-primary, #6e0b14);
 }
 
 .topbar {

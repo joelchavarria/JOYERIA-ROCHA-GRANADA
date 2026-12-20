@@ -17,7 +17,7 @@ export function App() {
 
   if (!data) {
     return (
-      <main className="loading">
+      <main className="loading" role="status">
         <Gem aria-hidden="true" />
         <span>Cargando tienda...</span>
       </main>
