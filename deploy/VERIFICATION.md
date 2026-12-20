@@ -55,3 +55,28 @@ Cada producto tiene una tarjeta y abre un diálogo con fotografías, descripció
 Compilación, lint y 22 pruebas de dominio/pedidos aprobadas. Pruebas de navegador con Supabase y pedidos simulados verificaron agrupación, combinaciones de variantes, acumulados de 3 y 2 unidades, restauración tras recarga, actualización de precio y stock, fallo del catálogo, diálogo en 320/390 px, cierre con Escape y retorno de foco. Un pedido interceptado contenía las variantes y cantidades elegidas (1 y 2); el enlace a WhatsApp apareció solo después de la respuesta simulada de persistencia. No se crearon pedidos ni variantes reales, y no se enviaron solicitudes a WhatsApp.
 
 La revisión final del dominio público confirmó los dos productos reales y sus fotos, los diálogos por consulta, navegación y carrito, cabecera de catálogo de menos de 210 px, pie con la dirección guardada e iconos, y acceso al panel cargado correctamente. Se comprobaron 1440, 390 y 320 px sin desbordamientos; ningún error JavaScript ni solicitud de WhatsApp. El servidor devolvió salud `ok`.
+
+## Precios, inventario y administración compartida
+
+Los dos productos reales se configuraron desde el panel con los datos autorizados por la tienda. Ambos conservan su foto, estado publicado y una variante activa Dorado, sin talla registrada:
+
+| Producto | Precio NIO | Existencias finales |
+| --- | ---: | ---: |
+| Aretes de corazón · tono dorado | C$200 | 6 |
+| Collar de corazón abierto · tono dorado | C$220 | 6 |
+
+Cada carga inicial quedó registrada como un movimiento de +6 con su motivo. Una consulta posterior confirmó los precios, las seis unidades y ambos movimientos originales. Los accesos temporales se revocaron; el operador de la carga inicial conserva únicamente su registro desactivado para mantener la trazabilidad de esas operaciones, sin permisos administrativos ni sesiones.
+
+El panel comparte el logo oficial circular, rojo vino `#6E0B14`, perla y champagne con la tienda. Se reforzaron bordes, estados de foco, tarjetas, controles de al menos 44 px y campos móviles de 16 px. Los estados de carga usan la misma paleta y anuncian su progreso. Compilación y lint aprobados; los seis módulos autenticados se revisaron a 1440, 390 y 320 px sin desbordamiento de página ni errores JavaScript. El borde de los campos de acceso alcanzó contraste 3,69:1 contra blanco.
+
+La prueba real sobre `08f49fa` agregó desde los diálogos una unidad de cada producto y guardó un pedido de C$420, con cliente y dirección de prueba, visible en el panel. Repetir la misma solicitud devolvió la misma referencia. Crear y confirmar el pedido mantuvo seis unidades de cada variante. Confirmar su venta registró exactamente una venta y dos movimientos de -1, dejando cinco unidades de cada pieza. Dos reintentos simultáneos con la misma clave devolvieron esa misma venta; otra clave no creó una venta ni movimientos adicionales. El pedido pudo finalizarse.
+
+La limpieza transaccional eliminó exclusivamente el pedido, venta, movimientos y referencias de esa prueba. Revirtió solo su descuento contra las existencias actuales, restaurando seis unidades por variante; comprobó que los dos movimientos iniciales permanecieran idénticos. No se eliminaron productos, variantes, fotografías ni historial ajeno. El operador de la prueba fue eliminado. No se enviaron solicitudes ni mensajes a WhatsApp.
+
+El catálogo, los dos diálogos y el carrito se verificaron además a 390 y 320 px: fotografías y descripción visibles, selección Dorado, cantidades y total C$420, sin desbordamientos ni errores. Esta revisión móvil no envió el formulario ni modificó datos comerciales.
+
+El ajuste final `90d941e` se desplegó en Coolify mediante `eytqnwdljlvvaiz3jjwnitxg`; terminó en `finished` y la aplicación reportó `running:healthy`. Evita cortes dentro del botón Actualizar, encabezados y estados del inventario; la tabla tiene desplazamiento interno, una indicación móvil y una región accesible por teclado. Este último cambio afecta únicamente su presentación y accesibilidad.
+
+La comprobación final en producción a 320 y 390 px confirmó la indicación visible, el foco de la región y su desplazamiento interno, sin cortes, desbordamientos ni errores. Se eliminó el operador temporal y no se repitieron pedidos ni ventas. Salud HTTP final: `ok`.
+
+Capturas y resultados locales: `outputs/verification/admin-unified-results.json`, `real-order-sale-results.txt`, `real-order-admin.png`, `live-final-carrito-390.png` y `live-final-collar-details-320.png`.
