@@ -81,7 +81,7 @@ export async function loadStoreData(): Promise<StoreData> {
   if (!url || !key) return { ...safeBase, products: [], categories: [], catalogError: true };
   try {
     const catalog = await loadSupabaseCatalog(url, key);
-    return { ...safeBase, categories: catalog.categories, products: catalog.products, home: { ...safeBase.home, whatsapp: catalog.contact } };
+    return { ...safeBase, categories: catalog.categories, products: catalog.products, home: { ...safeBase.home, whatsapp: catalog.contact, location: catalog.address } };
   } catch {
     return { ...safeBase, products: [], categories: [], catalogError: true };
   }

@@ -33,7 +33,7 @@ export function StoreSettings({ online }: { online: boolean }) {
     } catch { setMessage('No se confirmó el cambio. Revisa la conexión antes de reintentar.'); }
     finally { setSaving(false); }
   }
-  return <section><h2>Datos del negocio</h2><p>El nombre, dirección y contacto aparecen en los comprobantes. Los datos de pago quedan visibles solo en el panel para compartirlos con el cliente cuando corresponda.</p>
+  return <section><h2>Datos del negocio</h2><p>El nombre, dirección y contacto aparecen en los comprobantes. La dirección también se publica en el pie de página de la tienda. Los datos de pago quedan visibles solo en el panel para compartirlos con el cliente cuando corresponda.</p>
     {loading ? <p>Cargando…</p> : <form onSubmit={save}>
       <label>Nombre del negocio<input required maxLength={200} value={values.business_name} onChange={e => setValues({ ...values, business_name: e.target.value })} /></label>
       <label>Dirección<input maxLength={500} value={values.address ?? ''} onChange={e => setValues({ ...values, address: e.target.value })} /></label>

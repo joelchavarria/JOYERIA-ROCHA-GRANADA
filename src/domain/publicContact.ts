@@ -11,6 +11,11 @@ export function isWhatsappSocial(platform: string, url: string): boolean {
 }
 import type { StoreData } from '../types/content';
 
+/** The public RPC returns one address string, never the private settings row. */
+export function publicStoreAddress(value: unknown): string {
+  return typeof value === 'string' && value.trim().length <= 500 ? value.trim() : '';
+}
+
 export function withoutUnmanagedContact(base: StoreData): StoreData {
-  return { ...base, home: { ...base.home, whatsapp: '' }, socials: base.socials.filter(social => !isWhatsappSocial(social.platform, social.url)) };
+  return { ...base, home: { ...base.home, whatsapp: '', location: '' }, socials: base.socials.filter(social => !isWhatsappSocial(social.platform, social.url)) };
 }
