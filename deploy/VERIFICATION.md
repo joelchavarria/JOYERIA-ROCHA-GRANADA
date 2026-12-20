@@ -25,3 +25,13 @@ Compilación y lint aprobados; 31 pruebas de servidor, formulario y fotos aproba
 La clave privilegiada fue comprobada como variable exclusiva del runtime y ausente de los archivos JavaScript públicos. Estos resultados cubren los casos descritos; no constituyen una auditoría integral de seguridad ni validan pagos, devoluciones, facturación fiscal o restauración de respaldos.
 
 Las imágenes públicas de portada se convirtieron a WebP conservando los JPEG originales: 9.161.838 bytes de origen frente a 355.448 bytes para las cuatro versiones web. La optimización posterior solo cambia imágenes y sus referencias; no modifica el flujo de pedidos probado.
+
+## Producto completo y paleta seleccionada
+
+La tienda y el panel se desplegaron con el color principal elegido `#6E0B14`, fondos blancos/perla y acentos champagne. La compilación y lint pasaron.
+
+Una prueba posterior creó desde el formulario del panel un producto temporal con cuatro JPEG. Se guardaron cuatro WebP reales de 63.186, 63.970, 70.582 y 84.204 bytes y posiciones 1–4. Desde el mismo panel se crearon las variantes Dorado / talla 7 (NIO 1.250) y Plateado / talla 8 (NIO 1.450), y se registraron entradas de inventario de cinco y tres unidades respectivamente.
+
+El producto se publicó mediante el botón del panel. Un contexto anónimo de navegador verificó ambos precios, variantes y existencias y abrió las cuatro fotos de cada galería, todas decodificadas correctamente. El catálogo no tuvo desbordamiento horizontal a 390 ni 320 px; el panel también se revisó a 390 px. Se inspeccionaron las capturas de escritorio y móvil.
+
+No se enviaron solicitudes a WhatsApp. El producto, sus variantes, movimientos de prueba, cuatro archivos y cuenta administradora temporal se eliminaron; una consulta posterior confirmó cero productos y cuentas con los identificadores de esta prueba. No se alteraron productos ni cuentas de la dueña.
