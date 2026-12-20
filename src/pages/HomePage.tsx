@@ -1,6 +1,7 @@
 import { ArrowRight, Gem, HeartHandshake, MapPin, MessageCircle } from "lucide-react";
 import type { StoreData } from "../types/content";
 import type { Route } from "../domain/storefront";
+import { RevealSection } from "../components/motion/RevealSection";
 
 type Props = { data: StoreData; whatsappUrl: string; navigate: (route: Route) => void };
 
@@ -16,7 +17,7 @@ export function HomePage({ data, whatsappUrl, navigate }: Props) {
       />
     </section>
 
-    <section className="section brand-about" id="nosotros" aria-labelledby="about-title">
+    <RevealSection className="section brand-about" id="nosotros" aria-labelledby="about-title">
       <div className="brand-about-heading">
         <p className="eyebrow">QUIÉNES SOMOS</p>
         <h1 id="about-title">Joyería Rocha.<br /><em>Un detalle para recordar.</em></h1>
@@ -27,9 +28,9 @@ export function HomePage({ data, whatsappUrl, navigate }: Props) {
         <p>Tenemos pulseras, cadenas y aretes en oro y en el material de tu preferencia. Contáctanos para conocer las opciones y los detalles de cada pieza.</p>
         <button className="primary-action" type="button" onClick={() => navigate("/catalogo")}>Conocer la colección <ArrowRight size={17} aria-hidden="true" /></button>
       </div>
-    </section>
+    </RevealSection>
 
-    <section className="section brand-services" id="servicios" aria-labelledby="services-title">
+    <RevealSection className="section brand-services" id="servicios" aria-labelledby="services-title">
       <div className="section-heading">
         <p>NUESTROS SERVICIOS</p>
         <h2 id="services-title">Te acompañamos<br /><em>en cada elección.</em></h2>
@@ -55,6 +56,6 @@ export function HomePage({ data, whatsappUrl, navigate }: Props) {
         <p>¿Tienes una pieza en mente? Conversemos.</p>
         <a className="primary-action" href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} aria-hidden="true" /> Hablar con la tienda</a>
       </div>}
-    </section>
+    </RevealSection>
   </>;
 }

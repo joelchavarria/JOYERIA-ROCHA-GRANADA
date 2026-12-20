@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adminClient } from './client';
-import { displayMinor, minorInteger } from './money';
+import { adminClient } from '../lib/supabase/adminClient';
+import { displayMinor, minorInteger } from '../domain/money';
 import { customerWhatsappUrl } from './whatsapp';
 
 type OrderLine = { id: string; product_name: string; variant_label: string; quantity: number; unit_price_minor: number | string; currency: string };

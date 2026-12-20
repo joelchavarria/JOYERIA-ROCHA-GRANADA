@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { adminClient } from './client';
-import { displayMinor, minorInteger, parseMinor } from './money';
+import { adminClient } from '../lib/supabase/adminClient';
+import { displayMinor, minorInteger, parseMinor } from '../domain/money';
 import { ProductPhotos } from './ProductPhotos';
 import { NewProductPhotos } from './NewProductPhotos';
 import { compressPhoto } from './compressPhoto';

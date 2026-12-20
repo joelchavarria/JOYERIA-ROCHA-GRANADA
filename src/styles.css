@@ -1169,10 +1169,13 @@ main.storefront {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr) auto;
   align-items: center;
-  gap: 16px 28px;
+  gap: 10px 28px;
   padding: 20px clamp(24px, 7vw, 112px);
 }
+.storefront .site-footer .footer-brand { gap: 4px; }
 .storefront .site-footer .footer-brand strong { font-size: 1.1rem; letter-spacing: .06em; }
+.storefront .site-footer .footer-brand span { font-size: .8rem; }
+.storefront .footer-copyright { grid-column: 1 / -1; border-top: 1px solid #ffffff30; padding-top: 10px; font-size: .72rem; line-height: 1.5; color: #efdae3; }
 .storefront .footer-address {
   display: flex;
   align-items: flex-start;

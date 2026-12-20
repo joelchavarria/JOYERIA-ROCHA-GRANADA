@@ -1,8 +1,10 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { SharedMotionProvider } from "./components/motion/SharedMotionProvider";
 import "./brand.css";
+import "./ui.css";
 import "./styles.css";
+const App = lazy(() => import("./App").then(module => ({ default: module.App })));
 const AdminApp = lazy(() => import("./admin/AdminApp").then(module => ({ default: module.AdminApp })));
 
 const isManagement = window.location.pathname === "/gestion-rocha";
@@ -18,4 +20,4 @@ if (isManagement) {
     });
   }
 }
-createRoot(document.getElementById("root")!).render(<StrictMode><Suspense fallback={<main className="loading" role="status"><span>{isManagement ? 'Cargando administración…' : 'Cargando tienda…'}</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><SharedMotionProvider><Suspense fallback={<main className="loading" role="status"><span>{isManagement ? 'Cargando administración…' : 'Cargando tienda…'}</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></SharedMotionProvider></StrictMode>);

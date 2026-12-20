@@ -21,5 +21,9 @@ export type ReceiptSale = {
   status: "completed" | "cancelled";
   paymentStatus: "unrecorded" | "pending" | "partially_paid" | "paid";
   customerName?: string;
+  customerPhone?: string;
+  customerAddress?: string;
   lines: ReceiptLine[];
 };
+
+export type ReceiptDocument = { business: ReceiptBusiness; sale: ReceiptSale };

@@ -1,14 +1,17 @@
 # Comprobante comercial
 
-`Receipt` es un componente de presentación aislado. Recibe `business` y `sale` (tipos en `types.ts`) desde una venta ya autorizada y cargada por el panel. Los valores monetarios son enteros en la unidad menor de `sale.currency`; el componente calcula los importes con límites y muestra un error si faltan datos o son inválidos. La divisa y sus decimales se formatean con `Intl.NumberFormat`.
+`Receipt` presenta un documento autorizado mediante un diálogo shadcn/ui, con logo oficial, paleta Rocha, dirección del negocio, cliente, líneas, estados y total. Los tipos están en `types.ts`; `document.ts` y `calculations.ts` comparten la validación, los importes y la fecha de Nicaragua entre pantalla y PDF.
 
-```tsx
-import { Receipt } from "../receipts/Receipt";
+`src/features/sales` obtiene la venta actual por ID, sus precios históricos y pagos completos bajo RLS. `toReceipt` transforma esos registros sin depender de React ni de Supabase. Solo los pagos registrados cuentan para el estado del pago; finalizar una venta no la marca automáticamente como pagada.
 
-// business y sale provienen de la lectura autorizada de datos reales.
-<Receipt business={business} sale={sale} onClose={closeReceipt} />
+`hooks/useReceiptDownload.ts` carga `pdf/createReceiptPdf.ts` bajo demanda. jsPDF y AutoTable generan texto seleccionable, logo incrustado, tablas con paginación y numeración de páginas. El archivo se descarga con un nombre derivado de la referencia y se libera su URL temporal después de dar tiempo al navegador móvil para leerlo. Cerrar la vista antes de completar la preparación cancela la descarga pendiente. Un fallo permite reintentar sin crear ventas ni movimientos.
+
+El logo se obtiene únicamente del recurso oficial servido por la aplicación. Ningún dato se envía a servicios de generación PDF, WhatsApp o Storage. El botón Imprimir permanece disponible como alternativa del navegador. La vista móvil apila los datos de cada producto para mantenerlos legibles.
+
+Es un **comprobante comercial**, no una factura fiscal. El módulo no calcula impuestos, descuentos, cobros ni devoluciones. La dirección del negocio se toma de la configuración actual; no se afirma que sea una dirección histórica de emisión.
+
+```bash
+npm run test:receipts
 ```
 
-El botón invoca `window.print()`; el usuario puede seleccionar su impresora o la opción del navegador de guardar como PDF. No guarda datos, no crea archivos por su cuenta y no envía mensajes. Montar una sola vista de comprobante al imprimir. La hoja de impresión oculta el resto de la página mientras el comprobante está montado.
-
-Es un **comprobante comercial**, no una factura fiscal. Antes de integrarlo debe verificarse que los importes guardados en la venta correspondan a los precios históricos, y probar impresión en los navegadores que utilizará la tienda. El componente no calcula impuestos, descuentos, pagos ni saldos; estos requieren contratos adicionales. No cargar imágenes privadas desde una URL pública sin la autorización correspondiente.
+Los tests cubren precios enteros, totales, estados de pago, datos incompletos, nombres de archivo, logo PDF y paginación. Las pruebas de navegador deben además verificar el archivo realmente descargado, su texto, presentación y reintento, sin enviar mensajes.

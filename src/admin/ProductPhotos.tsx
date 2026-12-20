@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { initialPhotoState, photoReducer } from './photoState';
-import { adminClient } from './client';
+import { adminClient } from '../lib/supabase/adminClient';
 import { compressPhoto, MAX_INPUT_BYTES } from './compressPhoto';
 
 type Start = (name: 'set_product_photos' | 'set_product_publication', args: Record<string, unknown>, description: string) => void;

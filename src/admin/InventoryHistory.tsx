@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adminClient } from './client';
+import { adminClient } from '../lib/supabase/adminClient';
 
 type Movement = { id: string; created_at: string; quantity_delta: number; reason: string; sale_id: string | null; product_variants: { color: string | null; size: string | null; products: { name: string } | null } | null };
 

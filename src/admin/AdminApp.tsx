@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { LayoutDashboard, Gem, Boxes, ClipboardList, ReceiptText, Settings, LogOut, ArrowUpRight, ArrowRight, Plus, PackageCheck, CircleAlert } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
-import { adminClient } from './client';
+import { adminClient } from '../lib/supabase/adminClient';
 import { CatalogManager } from './CatalogManager';
 import { OrdersPanel } from './OrdersPanel';
-import { SalesPanel } from './SalesPanel';
+import { SalesPanel } from '../features/sales/components/SalesPanel';
 import { InventoryHistory } from './InventoryHistory';
 import { StoreSettings } from './StoreSettings';
 import { BrandLogo } from '../components/BrandLogo';

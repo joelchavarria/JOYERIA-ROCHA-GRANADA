@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { adminClient } from './client';
+import { adminClient } from '../lib/supabase/adminClient';
 import { whatsappUrl } from '../domain/publicContact';
 
 type Settings = { business_name: string; address: string | null; whatsapp: string | null; payment_details: string | null };

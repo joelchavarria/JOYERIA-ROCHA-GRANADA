@@ -1,4 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import type { Category, Product } from "../types/content";
 import { formatPrice } from "../domain/storefront";
 import "./product-detail.css";
@@ -9,6 +12,8 @@ export function ProductCard({ product, variants, category, onOpen }: {
   category?: Category;
   onOpen: () => void;
 }) {
+  const reducedMotion = useReducedMotion();
+  const [focused, setFocused] = useState(false);
   const image = product.imageUrls?.[0] || product.imageUrl;
   const priced = variants.filter(variant => !variant.inquiryOnly);
   const sameCurrency = new Set(priced.map(variant => variant.currency ?? "USD")).size === 1;
@@ -20,9 +25,9 @@ export function ProductCard({ product, variants, category, onOpen }: {
   const availability = product.inquiryOnly ? "Disponibilidad por consultar"
     : variants.some(variant => variant.stock > 0) ? "Disponible"
       : variants.some(variant => variant.madeToOrder === true) ? "Por encargo" : "Agotado";
-  return <article className="product-card product-summary">
+  return <m.article className="product-card product-summary" initial={false} animate={{ y: !reducedMotion && focused ? -2 : 0 }} whileHover={reducedMotion ? undefined : { y: -3 }} transition={{ duration: reducedMotion ? 0 : 0.16, ease: "easeOut" }} onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <button className="product-image product-summary-photo" type="button" onClick={onOpen} aria-label={`Ver detalles de ${product.name}`}>
-      {image ? <img src={image} alt={product.name} loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.dataset.failed = "true"; }} /> : <div role="img" aria-label={`Sin foto disponible para ${product.name}`} />}
+      {image ? <img style={reducedMotion ? { transform: "none" } : undefined} src={image} alt={product.name} loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.dataset.failed = "true"; }} /> : <div role="img" aria-label={`Sin foto disponible para ${product.name}`} />}
       {product.featured && <span>Destacado</span>}
     </button>
     <div className="product-body">
@@ -32,5 +37,5 @@ export function ProductCard({ product, variants, category, onOpen }: {
       <p className="product-summary-stock">{availability}{variants.length > 1 ? ` · ${variants.length} opciones` : ""}</p>
       <button className="product-summary-details" type="button" onClick={onOpen}>Ver detalles <ArrowUpRight size={17} aria-hidden="true" /></button>
     </div>
-  </article>;
+  </m.article>;
 }
