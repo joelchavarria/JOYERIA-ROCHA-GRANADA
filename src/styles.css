@@ -1075,7 +1075,7 @@ main.storefront {
   width: 104px;
   height: 104px;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 50%;
 }
 .storefront .brand-cover {
   margin: 0 auto;
