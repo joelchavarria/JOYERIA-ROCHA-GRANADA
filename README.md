@@ -54,20 +54,20 @@ El repositorio incluye un `Dockerfile` multietapa: compila con Node y sirve el r
 
 Si se utiliza Google Sheets, configura las variables `VITE_*` de `.env.example` como **variables de compilación** en Coolify y vuelve a desplegar después de cambiarlas: Vite las incorpora durante el build, no al iniciar el contenedor. Son valores públicos visibles en el navegador; nunca pongas contraseñas ni claves privadas en ellas. El archivo `.env` local está excluido del contexto de Docker.
 
-Sin URLs configuradas el catálogo queda vacío y se usa contenido de respaldo para la portada y el contacto. Los datos bancarios de ejemplo no se muestran; verifica el contenido y los datos de contacto antes de publicar. El panel real y la conexión a Supabase todavía están pendientes.
+Sin URLs configuradas el catálogo queda vacío y se usa contenido de respaldo para la portada y el contacto. Los datos bancarios de ejemplo no se muestran; verifica el contenido y los datos de contacto antes de publicar. La tienda desplegada utiliza Supabase para el catálogo y la administración.
 
 ## Organización del frontend
 
-El código separa el acceso a datos (`src/api`), los hooks (`src/hooks`), las reglas y tipos de dominio (`src/domain`), los componentes reutilizables (`src/components`) y las páginas (`src/pages`). La fuente actual lee CSV; los contratos de comercio describen la integración futura sin implementar seguridad ni persistencia por sí mismos.
+El código separa el acceso a datos (`src/api`), los hooks (`src/hooks`), las reglas y tipos de dominio (`src/domain`), los componentes reutilizables (`src/components`) y las páginas (`src/pages`). La tienda admite fuentes CSV y Supabase; el despliegue de Joyería Rocha utiliza Supabase. El servidor integrado de pedidos está en `deploy/`.
 
-## Avance hacia la tienda
+## Tienda y administración
 
-La ruta `/seleccion` permite reunir productos y cantidades durante la navegación, con un total estimado. La selección es temporal: se pierde al recargar, no reserva ni descuenta inventario y no crea pedidos. El formulario de pedido permanece pendiente hasta contar con persistencia segura; el botón existente de consulta por producto sigue abriendo WhatsApp y no acredita que se haya enviado el mensaje.
+La ruta `/seleccion` permite reunir productos y registrar un pedido con nombre, teléfono y dirección opcional. `POST /api/orders` valida los datos y guarda la solicitud antes de devolver la referencia y habilitar el enlace de WhatsApp. Los reintentos conservan el mismo UUID y datos. La solicitud no reserva ni descuenta inventario y el sistema no envía mensajes automáticamente.
 
-El panel `/gestion-rocha` utiliza Supabase Auth y necesita las variables públicas de `.env.example`, las migraciones aplicadas y una cuenta administradora autorizada. Incluye funciones iniciales de catálogo, movimientos de inventario y venta rápida, pero debe probarse contra la instancia real antes de usarlo. La ruta no es una medida de seguridad. Además, `/gestion-vista-previa` sigue disponible solo en desarrollo como vista de lectura.
+El panel `/gestion-rocha` utiliza Supabase Auth y permisos administrativos en la base. Incluye Resumen, Productos, Inventario, Pedidos, Ventas y Ajustes. Confirmar una venta desde un pedido descuenta existencias en una transacción; los reintentos del mismo pedido no generan una segunda venta. El número de WhatsApp se configura en Ajustes. Sin número, el pedido puede guardarse, pero no se muestra un enlace de WhatsApp.
 
-Pendientes de integración: carga de 1 a 4 fotos, publicación de productos, pedidos registrados antes de abrir WhatsApp, pagos y comprobantes comerciales. La PWA de gestión necesita HTTPS y pruebas en dispositivos; sus operaciones requieren conexión. Las condiciones de pago, dirección de entrega y emisión fiscal requieren definición con la tienda.
+Las fotos de producto se comprimen antes de subirlas al bucket privado `product-photos`: máximo cuatro y al menos una para publicar. Cada variante tiene precio y existencias propios. El comprobante comercial no sustituye una factura fiscal.
 
-### Contrato para la integración
+Consulta [deploy/README.md](deploy/README.md) para variables, límites persistentes y operación; [supabase/README.md](supabase/README.md) para tablas y migraciones. La clave privilegiada solo existe en el servidor; las variables `VITE_` son públicas. La ruta del panel no es una medida de seguridad.
 
-`src/domain/commerce.ts` define tipos iniciales para variantes, fotos y solicitudes; no implementa una API ni sustituye reglas de acceso. La futura operación de crear solicitud debe validar los datos y recuperar precios y variantes desde la fuente autorizada, guardar la solicitud de forma persistente antes de abrir WhatsApp y evitar duplicados ante reintentos. El estado inicial indica únicamente que se creó la solicitud; no verifica el envío por WhatsApp. Registrar una venta y descontar existencia debe ser una operación autorizada, atómica e idempotente con su movimiento correspondiente.
+Siguen pendientes los flujos completos de pagos, devoluciones y documentos fiscales, respaldos externos con restauración probada, y limpieza segura de archivos huérfanos. Las operaciones de administración requieren conexión; las pruebas en navegador no sustituyen validación de instalación PWA en los dispositivos de la dueña.

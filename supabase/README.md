@@ -19,6 +19,6 @@ RLS restringe la lectura de datos administrativos y las operaciones de escritura
 
 ## Pendiente
 
-El punto público de creación de pedidos aún requiere despliegue y controles contra abuso; una consulta por WhatsApp no implica que el pedido haya quedado guardado. También faltan respaldos externos y pruebas de restauración, limpieza segura de fotos huérfanas y validación de los bytes de las imágenes en un servicio de confianza. Los pagos, devoluciones y documentos fiscales requieren completar y validar sus flujos antes de depender de ellos.
+El endpoint público de pedidos se sirve en `/api/orders` mediante el runtime documentado en `deploy/README.md`, con validación y límites persistentes. Una consulta directa por WhatsApp no implica que exista un pedido; el formulario devuelve una referencia después de guardarlo. Faltan respaldos externos y pruebas de restauración, limpieza segura de fotos huérfanas y validación de los bytes de las imágenes en un servicio de confianza. Los pagos, devoluciones y documentos fiscales requieren completar y validar sus flujos antes de depender de ellos.
 
 Las pruebas en `tests/` usan PGlite y una simulación parcial de Supabase; son útiles para verificar el esquema, pero no sustituyen pruebas en la instancia real ni una revisión de seguridad.

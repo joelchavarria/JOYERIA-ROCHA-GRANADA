@@ -50,11 +50,11 @@ export const fallbackHome: HomeCopy[] = [
 ];
 
 export const fallbackTheme: ThemeToken[] = [
-  { key: "primary", value: "#0f0f10" },
-  { key: "accent", value: "#d8ad4f" },
-  { key: "ink", value: "#f7f0e5" },
-  { key: "background", value: "#090909" },
-  { key: "surface", value: "#171717" },
+  { key: "primary", value: "#102d50" },
+  { key: "accent", value: "#ae8a46" },
+  { key: "ink", value: "#172c43" },
+  { key: "background", value: "#f5f6f8" },
+  { key: "surface", value: "#ffffff" },
 ];
 
 export const fallbackSocials: SocialLink[] = [

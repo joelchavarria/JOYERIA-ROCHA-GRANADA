@@ -2,23 +2,59 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { adminClient } from './client';
 import { displayMinor, minorInteger, parseMinor } from './money';
 import { ProductPhotos } from './ProductPhotos';
+import { NewProductPhotos } from './NewProductPhotos';
+import { compressPhoto } from './compressPhoto';
+import { uploadNewProductPhotos, type QueuedProductPhoto } from './createProductPhotos';
 
 type Product = { id: string; name: string; slug: string; description: string; material: string | null; category_id: string | null; featured: boolean; status: string };
 type Category = { id: string; name: string };
 type Variant = { id: string; product_id: string; sku: string | null; color: string | null; size: string | null; price_minor: number; currency: string; made_to_order: boolean; active: boolean };
 type Start = (name: 'save_product' | 'save_variant' | 'set_product_photos' | 'set_product_publication' | 'save_category', args: Record<string, unknown>, description: string) => void;
-type Props = { online: boolean; busy: boolean; start: Start; version: number };
+type Props = { online: boolean; busy: boolean; start: Start; version: number; onUploadBusy: (busy: boolean) => void; onPhotoPending: (pending: boolean) => void };
 
 function variantName(item: Variant) { return [item.color, item.size, item.sku].filter(Boolean).join(' · ') || 'Sin color ni talla'; }
 function slugFromName(name: string) { return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
-export function CatalogManager({ online, busy, start, version }: Props) {
+export function CatalogManager({ online, busy, start, version, onUploadBusy, onPhotoPending }: Props) {
   const [products, setProducts] = useState<Product[]>([]); const [variants, setVariants] = useState<Variant[]>([]);
   const [categories, setCategories] = useState<Category[]>([]); const [categoryId, setCategoryId] = useState(''); const [newCategory, setNewCategory] = useState('');
   const [productId, setProductId] = useState(''); const [variantId, setVariantId] = useState('');
   const [name, setName] = useState(''); const [slug, setSlug] = useState(''); const [description, setDescription] = useState(''); const [material, setMaterial] = useState(''); const [featured, setFeatured] = useState(false);
   const [sku, setSku] = useState(''); const [color, setColor] = useState(''); const [size, setSize] = useState(''); const [price, setPrice] = useState(''); const [currency, setCurrency] = useState('USD'); const [madeToOrder, setMadeToOrder] = useState(false); const [active, setActive] = useState(true);
   const [error, setError] = useState('');
+  const [newPhotos, setNewPhotos] = useState<QueuedProductPhoto[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMessage, setPhotoMessage] = useState('');
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const [creationId, setCreationId] = useState('');
+  const creation = useRef<{ productId: string; photos: QueuedProductPhoto[] } | null>(null);
+  const autoUploadStarted = useRef(false);
+  const uploadInFlight = useRef(false);
+  useEffect(() => { onPhotoPending(newPhotos.length > 0 || !!creationId); return () => onPhotoPending(false); }, [newPhotos.length, creationId, onPhotoPending]);
+  useEffect(() => {
+    if (!newPhotos.length && !creationId) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [newPhotos.length, creationId]);
+  const finishCreationPhotos = useCallback(async () => {
+    const batch = creation.current; const client = adminClient;
+    if (!batch || !client || !online || busy || uploadInFlight.current) return;
+    uploadInFlight.current = true; setPhotoBusy(true); onUploadBusy(true); setPhotoMessage('Comprimiendo y guardando las fotos…');
+    try {
+      await uploadNewProductPhotos(batch.productId, batch.photos, {
+        upload: async (path, blob) => { const result = await client.storage.from('product-photos').upload(path, blob, { contentType: blob.type, upsert: false }); if (result.error) throw result.error; },
+        download: async path => { const result = await client.storage.from('product-photos').download(path); if (result.error || !result.data) throw new Error('No disponible'); return result.data; },
+        register: async paths => { const result = await client.rpc('set_product_photos', { p_product_id: batch.productId, p_expected_paths: [], p_storage_paths: paths }); if (result.error) throw new Error('No se confirmó el registro de las fotos. Reintenta para comprobarlo sin duplicarlas.'); },
+      }, compressPhoto);
+      creation.current = null; setCreationId(''); setNewPhotos([]); setPhotoVersion(value => value + 1);
+      setPhotoMessage('Producto y fotos guardados. Agrega sus variantes y luego publícalo cuando esté listo.');
+    } catch (cause) { setPhotoMessage(cause instanceof Error ? cause.message : 'No se pudieron guardar las fotos. Conservamos tu selección para reintentar.'); }
+    finally { uploadInFlight.current = false; setPhotoBusy(false); onUploadBusy(false); }
+  }, [online, busy, onUploadBusy]);
+  useEffect(() => {
+    if (online && productId && creation.current?.productId === productId && !busy && !autoUploadStarted.current) { autoUploadStarted.current = true; void finishCreationPhotos(); }
+  }, [productId, online, busy, finishCreationPhotos]);
   // Select newly created records only after a successful refresh confirms them.
   const selectedProduct = useRef('');
   const selectedVariant = useRef('');
@@ -66,8 +102,9 @@ export function CatalogManager({ online, busy, start, version }: Props) {
     event.preventDefault(); setError(''); const finalSlug = slug.trim() || slugFromName(name);
     if (!name.trim() || finalSlug.length > 200 || description.length > 5000 || material.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(finalSlug)) { setError('Comprueba el nombre y usa una dirección corta con letras minúsculas, números y guiones.'); return; }
     const existing = products.find(item => item.id === productId);
-    const id = existing?.id ?? crypto.randomUUID();
-    if (!existing) pendingProduct.current = id;
+    if (!existing && (newPhotos.length < 1 || newPhotos.length > 4)) { setError('Para crear el producto, selecciona al menos una foto y como máximo cuatro.'); return; }
+    const id = existing?.id ?? creation.current?.productId ?? crypto.randomUUID();
+    if (!existing) { pendingProduct.current = id; creation.current ??= { productId: id, photos: newPhotos }; setCreationId(id); autoUploadStarted.current = false; }
     start('save_product', { p_id: id, p_name: name.trim(), p_slug: finalSlug, p_description: description.trim(), p_material: material.trim() || null, p_category_id: categoryId || null, p_featured: featured }, existing ? `Guardar producto: ${name.trim()}` : `Crear producto: ${name.trim()}`);
   }
   function saveVariant(event: FormEvent) {
@@ -78,12 +115,13 @@ export function CatalogManager({ online, busy, start, version }: Props) {
     if (!variantId) pendingVariant.current = { id, productId };
     start('save_variant', { p_id: id, p_product_id: productId, p_sku: sku.trim() || null, p_color: color.trim() || null, p_size: size.trim() || null, p_price_minor: minor, p_currency: currency, p_made_to_order: madeToOrder, p_active: active }, variantId ? 'Guardar variante' : 'Crear variante');
   }
-  return <section><h2>Productos y variantes</h2><p>Los productos nuevos se guardan como borradores hasta que los publiques.</p>{error && <p className="admin-notice" role="status">{error}</p>}
+  return <section><h2>Productos y variantes</h2><p>Los productos nuevos se guardan como borradores hasta que los publiques.</p>{error && <p className="admin-notice" role="status">{error}</p>}{(photoMessage || creationId) && <div className="admin-photo-progress" role="status"><p>{photoMessage || 'Tus fotos están preparadas. Termina de guardar el producto para subirlas.'}</p>{creationId && !photoBusy && productId === creationId && <button type="button" disabled={busy || !online} onClick={() => void finishCreationPhotos()}>Reintentar fotos del producto</button>}{creationId && !photoBusy && <button className="admin-button-secondary" type="button" disabled={busy} onClick={() => { if (!window.confirm('¿Descartar esta selección de fotos? El producto y los archivos que ya se guardaron se conservarán. Podrás agregar otras fotos al mismo producto.')) return; creation.current = null; pendingProduct.current = null; setCreationId(''); setNewPhotos([]); setPhotoVersion(value => value + 1); setPhotoMessage('Selección descartada. Revisa las fotos guardadas del producto antes de agregar otras.'); void refresh(); }}>Descartar selección de fotos</button>}</div>}
     <form onSubmit={event => { event.preventDefault(); const categorySlug = slugFromName(newCategory); if (!categorySlug || newCategory.trim().length > 120) { setError('Escribe un nombre válido para la categoría.'); return; } start('save_category', { p_id: crypto.randomUUID(), p_name: newCategory.trim(), p_slug: categorySlug }, `Crear categoría: ${newCategory.trim()}`); }}><h3>Crear categoría</h3><label>Nombre de la categoría<input required maxLength={120} value={newCategory} onChange={event => setNewCategory(event.target.value)} /></label><button disabled={!online || busy}>Crear categoría</button></form>
-    <label>Producto<select value={productId} onChange={event => chooseProduct(event.target.value)}><option value="">Crear producto nuevo</option>{products.map(item => <option key={item.id} value={item.id}>{item.name} · {item.status === 'draft' ? 'Borrador' : item.status === 'published' ? 'Publicado' : 'Archivado'}</option>)}</select></label>
-    <form onSubmit={saveProduct}><h3>{productId ? 'Editar producto' : 'Crear borrador'}</h3><label>Nombre<input value={name} maxLength={200} required onChange={e => setName(e.target.value)} /></label><label>Categoría<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Sin categoría</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Dirección corta<input value={slug} onChange={e => setSlug(e.target.value)} placeholder="Se genera a partir del nombre" /></label><label>Descripción<textarea value={description} onChange={e => setDescription(e.target.value)} /></label><label>Material<input value={material} onChange={e => setMaterial(e.target.value)} /></label><label><span><input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)} /> Destacado</span></label><button disabled={!online || busy}>Guardar producto</button></form>
+    <label>Producto<select disabled={busy || photoBusy || !!creationId} value={productId} onChange={event => chooseProduct(event.target.value)}><option value="">Crear producto nuevo</option>{products.map(item => <option key={item.id} value={item.id}>{item.name} · {item.status === 'draft' ? 'Borrador' : item.status === 'published' ? 'Publicado' : 'Archivado'}</option>)}</select></label>
+    <form onSubmit={saveProduct}><h3>{productId ? 'Editar producto' : 'Crear producto'}</h3><label>Nombre<input value={name} maxLength={200} required onChange={e => setName(e.target.value)} /></label><label>Categoría<select value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">Sin categoría</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Dirección corta<input value={slug} onChange={e => setSlug(e.target.value)} placeholder="Se genera a partir del nombre" /></label><label>Descripción<textarea value={description} onChange={e => setDescription(e.target.value)} /></label><label>Material<input value={material} onChange={e => setMaterial(e.target.value)} /></label><label><span><input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)} /> Destacado</span></label>{(!productId || creationId === productId) && <NewProductPhotos photos={newPhotos} disabled={busy || photoBusy || !!creationId} onChange={setNewPhotos} />}
+      <button disabled={!online || busy || photoBusy || (productId !== '' && !!creationId)}>{productId ? 'Guardar producto' : 'Guardar producto y fotos'}</button></form>
     {productId && <form onSubmit={saveVariant}><h3>Variante</h3><label>Elegir variante<select value={variantId} onChange={event => chooseVariant(event.target.value)}><option value="">Crear variante nueva</option>{variants.filter(item => item.product_id === productId).map(item => <option key={item.id} value={item.id}>{variantName(item)}</option>)}</select></label><label>Referencia o SKU<input value={sku} onChange={e => setSku(e.target.value)} /></label><label>Color<input value={color} onChange={e => setColor(e.target.value)} /></label><label>Talla<input value={size} onChange={e => setSize(e.target.value)} /></label><label>Precio<input inputMode="decimal" required value={price} onChange={e => setPrice(e.target.value)} placeholder="0.00" /></label><label>Moneda<input required minLength={3} maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></label><label><span><input type="checkbox" checked={madeToOrder} onChange={e => setMadeToOrder(e.target.checked)} /> Disponible por encargo</span></label><label><span><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} /> Variante activa</span></label><p>Una variante nueva inicia sin existencias; puedes registrar entradas en Inventario.</p><button disabled={!online || busy}>Guardar variante</button></form>}
     {productId && <p>Si tu iPhone guarda una foto en formato HEIC y no permite seleccionarla, expórtala como JPEG o PNG antes de subirla.</p>}
-    {products.filter(item => item.id === productId).map(item => <ProductPhotos key={item.id} productId={item.id} productName={item.name} status={item.status} hasActiveVariant={variants.some(v => v.product_id === item.id && v.active)} online={online} busy={busy} version={version} start={start} />)}
+    {products.filter(item => item.id === productId).map(item => <ProductPhotos key={item.id} productId={item.id} productName={item.name} status={item.status} hasActiveVariant={variants.some(v => v.product_id === item.id && v.active)} online={online} busy={busy || photoBusy || !!creationId} version={version + photoVersion} start={start} />)}
   </section>;
 }

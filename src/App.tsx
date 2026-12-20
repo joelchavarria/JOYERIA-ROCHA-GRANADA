@@ -38,7 +38,7 @@ export function App() {
   } as CSSProperties;
 
   return (
-    <main style={appStyle}>
+    <main className="storefront" style={appStyle}>
       <Header data={data} route={route} navigate={navigate} cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)} />
       {route === "/seleccion" ? (
         <CartPage cart={cart} setCart={setCart} navigate={navigate} whatsappUrl={whatsappUrl} />
