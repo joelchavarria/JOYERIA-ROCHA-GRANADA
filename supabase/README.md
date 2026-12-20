@@ -1,27 +1,24 @@
-# Modelo inicial de datos
+# Base de datos de Joyería Rocha
 
-La migración propone el esquema inicial; **todavía no ha sido aplicada a una instancia ni habilita la tienda completa**. El acceso del cliente es solo de lectura: catálogo publicado para visitantes y datos privados solamente para usuarios autenticados inscritos como administradores mediante una operación de confianza. No se concede escritura a `anon` ni `authenticated`. La membresía administrativa está en un esquema privado y solo debe gestionarla un operador autorizado mediante un procedimiento seguro. Deshabilitar el registro público no reemplaza las políticas RLS.
+Los archivos SQL de `migrations/` definen el esquema, las políticas RLS, las operaciones y el bucket de fotos. En la instancia de Coolify se aplicaron las 11 migraciones disponibles, en orden, con una transacción por archivo. Su nombre, hash SHA-256 y fecha se registraron en `rocha_deploy.schema_migrations`.
 
-Las fotos tienen posiciones 1–4, máximo cuatro por producto, y un producto publicado requiere al menos una. Un borrador puede no tener fotos. Las migraciones proponen un bucket y operaciones autorizadas para registrar, ordenar y desvincular referencias; aún no se han aplicado ni probado en Storage real. Antes de subir imágenes hay que completar la validación de contenido, el procedimiento seguro de limpieza y los respaldos de objetos. Consulta `STORAGE.md`.
+**El despliegue de la aplicación no ejecuta migraciones automáticamente.** El registro anterior es específico de este despliegue; no es el registro oficial del CLI de Supabase. No hay un ejecutor de migraciones automatizado en el repositorio. Las próximas migraciones deben revisarse, respaldarse y aplicarse expresamente por un operador autorizado, comprobando antes el registro y los hashes. No se deben volver a ejecutar los archivos ya aplicados.
 
-El pedido guardado es una **solicitud** y no demuestra que se haya enviado WhatsApp. Las líneas guardan una fotografía del nombre, variante y precio; una venta enlazada no puede duplicarse mediante el mismo `order_request_id`. Los montos son enteros en la unidad menor de la moneda. Los estados de pago deben derivarse de pagos registrados frente al total de venta; la anulación y los reembolsos requieren reglas explícitas.
+## Relaciones principales
 
-## Trabajo obligatorio antes de conectar la aplicación
+- `auth.users` contiene cuentas de Supabase Auth; `private.store_admins` identifica cuáles tienen acceso de administración.
+- `categories` agrupa `products`; cada producto tiene `product_variants` y hasta cuatro referencias `product_photos`.
+- Cada variante guarda su precio y existencia actual; `inventory_movements` conserva los movimientos, su actor y, cuando corresponde, la venta relacionada.
+- `order_requests` contiene los datos del cliente y sus líneas `order_request_lines`. Una solicitud no reserva ni descuenta inventario.
+- `sales` contiene las ventas y puede enlazarse a una solicitud; `sale_lines` guarda los artículos y `payments` permite representar pagos.
+- `store_settings` guarda los datos de una única tienda. Las tablas privadas auxiliares registran claves de operaciones y solicitudes para reintentos seguros.
 
-- Implementar un punto de entrada controlado y limitado para solicitudes públicas: validar datos, cantidades, variantes, moneda, precios y disponibilidad en el servidor, limitar abuso e incorporar idempotencia. No confiar en los precios enviados desde el navegador ni exponer información de otros clientes.
-- Crear funciones/servicios de administración autenticados que realicen ventas y movimientos en transacciones atómicas, con control de concurrencia, existencia, idempotencia y auditoría. Una solicitud no reserva ni descuenta inventario. Registrar una venta debe descontar exactamente una vez; anularla o devolverla requiere una operación explícita y auditable.
-- Definir flujo de pagos/anticipos, documentos comerciales y requisitos fiscales con el negocio. Evitar sobrescribir datos históricos de ventas o precios.
-- Configurar Storage y reglas por objeto; validar número, tipo, tamaño, ruta y autorización de archivos. El límite de imágenes en la base no reemplaza la gestión de archivos huérfanos.
-- Agregar políticas de escritura cuidadosamente revisadas o exponer operaciones específicas verificadas en el servidor. No utilizar la clave privilegiada en el navegador. Establecer copias externas de base y archivos y probar restauraciones.
-- Ejecutar pruebas de migración y autorización contra la versión exacta de Supabase desplegada: usuarios anónimos, administradores, usuarios autenticados sin privilegios, carreras concurrentes y reversión de transacciones. La prueba aislada descrita abajo no sustituye estas pruebas.
+Los montos son enteros en la unidad menor de la moneda. Las líneas de pedidos y ventas conservan nombre y precio históricos. El bucket `product-photos` es privado; la tabla `product_photos` guarda referencias a los archivos. Ver [STORAGE.md](STORAGE.md).
 
-## Comprobación aislada del esquema
+RLS restringe la lectura de datos administrativos y las operaciones de escritura se exponen mediante funciones autorizadas. La clave privilegiada no debe estar en el navegador. En la instancia real se probaron el aislamiento de pedidos, la autorización administrativa, las fotos y una venta rápida con inventario; esto no equivale a una auditoría completa.
 
-`tests/isolated-schema.mjs` ejecuta la migración en una base temporal PGlite con una simulación mínima de Auth y los roles `anon` y `authenticated`. Comprueba la visibilidad de borradores y pedidos, denegación de escrituras, inventario negativo y límites de fotos. No utiliza datos reales ni conecta con Supabase. Por ejemplo, desde la raíz del proyecto:
+## Pendiente
 
-```sh
-npm install --prefix /tmp/joyeria-pg-validation --no-save @electric-sql/pglite@0.6.3
-PGLITE_MODULE=/tmp/joyeria-pg-validation/node_modules/@electric-sql/pglite/dist/index.js node supabase/tests/isolated-schema.mjs
-```
+El punto público de creación de pedidos aún requiere despliegue y controles contra abuso; una consulta por WhatsApp no implica que el pedido haya quedado guardado. También faltan respaldos externos y pruebas de restauración, limpieza segura de fotos huérfanas y validación de los bytes de las imágenes en un servicio de confianza. Los pagos, devoluciones y documentos fiscales requieren completar y validar sus flujos antes de depender de ellos.
 
-Esta prueba **no cubre** Storage, JWT real, API de Supabase, múltiples conexiones concurrentes ni funciones de escritura, que aún faltan. No debe usarse para certificar el despliegue de producción.
+Las pruebas en `tests/` usan PGlite y una simulación parcial de Supabase; son útiles para verificar el esquema, pero no sustituyen pruebas en la instancia real ni una revisión de seguridad.

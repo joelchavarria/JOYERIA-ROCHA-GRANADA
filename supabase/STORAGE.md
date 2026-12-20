@@ -1,4 +1,4 @@
-# Fotos de productos: diseño inicial
+# Fotos de productos
 
 La migración `202612190005_product_photo_storage.sql` crea/configura el bucket **privado** `product-photos`. Una foto se identifica por una ruta con UUID en minúsculas y extensión admitida:
 
@@ -15,8 +15,8 @@ Para reemplazar una foto, se sube un archivo con un UUID nuevo y se cambian las 
 - Las políticas y la validación del bucket **no garantizan** que la imagen declarada sea una imagen válida, ni limitan a cuatro los archivos físicos subidos sin registrar. Un servicio de confianza debe inspeccionar/decodificar la imagen, aplicar límites de tamaño y dimensiones, controlar abuso y coordinar subida, alta y limpieza. La restricción de cuatro se aplica a las referencias, no a objetos huérfanos.
 - La RPC de registro comprueba la existencia de metadatos del objeto, pero eso no prueba que los bytes estén sanos o disponibles. Se requiere verificar descargas y reconciliar fallos del almacenamiento real.
 - Una URL firmada emitida mientras un producto está publicado puede seguir funcionando hasta que expire aunque se despublique el producto. Si la retirada inmediata es requisito, debe servir las imágenes un proxy controlado que valide el estado en cada solicitud, sin URLs firmadas persistentes.
-- Probar migraciones y políticas en la versión exacta de Supabase desplegada, incluidas descargas reales anónimas/autenticadas, denegación de otros buckets y borradores, límites de MIME/tamaño y condiciones de carrera. Configurar respaldos independientes de los objetos y de la base.
-- Las operaciones propuestas por la migración 007 todavía necesitan pruebas reales; falta también un procedimiento seguro para asignar administradores.
+- Se probaron subidas y descargas reales, la protección de borradores y la publicación. Faltan pruebas completas de concurrencia y de todos los límites, además de respaldos independientes de los objetos y de la base.
+- El script `scripts/create-store-admin.py` permite crear una cuenta administradora de forma interactiva a través de SSH; no comparte la contraseña en los argumentos.
 
 ## Referencias y publicación
 
