@@ -479,7 +479,7 @@ dd {
   padding: clamp(42px, 7vw, 74px) clamp(18px, 5vw, 64px) 34px;
   background:
     linear-gradient(90deg, rgba(9, 9, 9, 0.96), rgba(9, 9, 9, 0.78)),
-    url("/products/joyeria-rocha-04.jpg") center / cover;
+    url("/products/joyeria-rocha-04.webp") center / cover;
   border-bottom: 1px solid rgba(216, 173, 79, 0.16);
 }
 

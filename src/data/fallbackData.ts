@@ -44,7 +44,7 @@ export const fallbackHome: HomeCopy[] = [
   { key: "facebook", value: "https://www.facebook.com/profile.php?id=100046276812958&locale=es_LA" },
   {
     key: "hero_image",
-    value: "/products/joyeria-rocha-01.jpg",
+    value: "/products/joyeria-rocha-01.webp",
   },
   { key: "banner_text", value: "Cotiza por WhatsApp y personaliza material, peso y grabado." },
 ];

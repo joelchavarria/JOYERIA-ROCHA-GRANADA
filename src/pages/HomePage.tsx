@@ -5,7 +5,7 @@ import type { Route } from "../domain/storefront";
 import { ProductCard } from "../components/ProductCard";
 import { PaymentsSection } from "../components/PaymentsSection";
 
-const FALLBACK_HERO_IMAGE = "/products/joyeria-rocha-01.jpg";
+const FALLBACK_HERO_IMAGE = "/products/joyeria-rocha-01.webp";
 
 function HeroImage({ src }: { src: string | undefined }) {
   const [useFallback, setUseFallback] = useState(!src);
@@ -46,11 +46,11 @@ export function HomePage({ data, whatsappUrl, navigate, addToCart }: Props) {
     </section>
     {featured.length > 0 ? <section className="section showroom"><div className="section-heading"><p>UNA SELECCIÓN PARA TI</p><h2>Piezas destacadas</h2></div><div className="home-grid">{featured.map(product => <ProductCard key={product.id} product={product} category={data.categories.find(c => c.id === product.categoryId)} whatsappUrl={whatsappUrl} addToCart={addToCart} />)}</div><button className="wide-action" onClick={() => navigate('/catalogo')}>Ver toda la colección <ArrowRight size={16} /></button></section> :
       <section className="editorial-gallery section" aria-label="Una mirada a Joyería Rocha">
-        <div className="gallery-item gallery-large"><img src="/products/joyeria-rocha-02.jpg" alt="Detalle de una joya de Joyería Rocha" loading="lazy" /><span>01 / UN DETALLE ESPECIAL</span></div>
-        <div className="gallery-item gallery-small"><img src="/products/joyeria-rocha-03.jpg" alt="Pieza de joyería de la tienda" loading="lazy" /><span>02 / HECHO PARA TI</span></div>
+        <div className="gallery-item gallery-large"><img src="/products/joyeria-rocha-02.webp" alt="Detalle de una joya de Joyería Rocha" loading="lazy" /><span>01 / UN DETALLE ESPECIAL</span></div>
+        <div className="gallery-item gallery-small"><img src="/products/joyeria-rocha-03.webp" alt="Pieza de joyería de la tienda" loading="lazy" /><span>02 / HECHO PARA TI</span></div>
         <div className="gallery-copy"><span>PIEZAS QUE CUENTAN HISTORIAS</span><h3>La belleza está<br /><em>en los detalles.</em></h3><p>Una joya puede guardar un recuerdo, celebrar un comienzo o acompañarte todos los días.</p><button type="button" onClick={() => navigate('/catalogo')}>Explorar catálogo <ArrowRight size={16} /></button></div>
       </section>}
-    <section className="atelier section" id="personalizados"><div className="atelier-image"><img src="/products/joyeria-rocha-04.jpg" alt="Una joya de Joyería Rocha" loading="lazy" /></div><div className="atelier-copy"><p className="eyebrow">UNA IDEA, UNA JOYA</p><h2>Imaginada por ti.<br /><em>Creada para ti.</em></h2><p>Cuéntanos qué tienes en mente. Te acompañamos con diseños personalizados, recreación de piezas y reparación de joyas.</p>{whatsappUrl && <a className="primary-action compact" href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Hablemos de tu idea</a>}<div className="atelier-location"><MapPin size={16} /> {data.home.location}</div></div></section>
+    <section className="atelier section" id="personalizados"><div className="atelier-image"><img src="/products/joyeria-rocha-04.webp" alt="Una joya de Joyería Rocha" loading="lazy" /></div><div className="atelier-copy"><p className="eyebrow">UNA IDEA, UNA JOYA</p><h2>Imaginada por ti.<br /><em>Creada para ti.</em></h2><p>Cuéntanos qué tienes en mente. Te acompañamos con diseños personalizados, recreación de piezas y reparación de joyas.</p>{whatsappUrl && <a className="primary-action compact" href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Hablemos de tu idea</a>}<div className="atelier-location"><MapPin size={16} /> {data.home.location}</div></div></section>
     <PaymentsSection data={data} />
   </>;
 }
