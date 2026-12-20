@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "./brand.css";
 import "./styles.css";
 const AdminApp = lazy(() => import("./admin/AdminApp").then(module => ({ default: module.AdminApp })));
 

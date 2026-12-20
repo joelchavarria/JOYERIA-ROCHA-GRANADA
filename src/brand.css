@@ -1,0 +1,12 @@
+:root {
+  --rocha-primary: #6e0b14;
+  --rocha-accent: #ae8a46;
+  --rocha-ink: #321c25;
+  --rocha-background: #f8f5f4;
+  --rocha-surface: #fff;
+  --rocha-muted: color-mix(in srgb, var(--rocha-ink) 72%, var(--rocha-surface));
+  --rocha-line: color-mix(in srgb, var(--rocha-primary) 18%, var(--rocha-surface));
+  --rocha-soft: color-mix(in srgb, var(--rocha-primary) 5%, var(--rocha-surface));
+  --rocha-gold-ink: color-mix(in srgb, var(--rocha-accent) 65%, var(--rocha-ink));
+}
+.rocha-logo { display: block; object-fit: contain; border-radius: 50%; flex-shrink: 0; }

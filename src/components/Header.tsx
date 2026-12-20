@@ -1,4 +1,5 @@
 import { ShoppingBag } from "lucide-react";
+import { BrandLogo } from "./BrandLogo";
 import type { Route } from "../domain/storefront";
 export function Header({
   route,
@@ -12,7 +13,7 @@ export function Header({
   return (
     <header className="topbar">
       <button className="brand" type="button" onClick={() => navigate("/")} aria-label="Joyería Rocha inicio">
-        <img className="brand-logo" src="/brand/joyeria-rocha-logo.webp" alt="Joyería Rocha" width={104} height={104} />
+        <BrandLogo className="brand-logo" />
       </button>
       <nav aria-label="Navegación principal">
         <button className={route === "/" ? "active" : ""} aria-current={route === "/" ? "page" : undefined} type="button" onClick={() => navigate("/")}>

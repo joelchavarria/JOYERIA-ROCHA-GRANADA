@@ -920,11 +920,11 @@ footer { background: #24201d; color: #e9dfd1; padding: 56px clamp(24px,7vw,112px
 /* Shared Rocha identity: deep burgundy, pearl and champagne. Values configured by
    the store remain the source of truth; all overrides are scoped to the shop. */
 main.storefront {
-  --primary: #6e0b14;
-  --accent: #ae8a46;
-  --ink: #321c25;
-  --bg: #f8f5f4;
-  --surface: #fff;
+  --primary: var(--rocha-primary);
+  --accent: var(--rocha-accent);
+  --ink: var(--rocha-ink);
+  --bg: var(--rocha-background);
+  --surface: var(--rocha-surface);
   --shop-muted: color-mix(in srgb, var(--ink) 72%, var(--surface));
   --shop-line: color-mix(in srgb, var(--primary) 18%, var(--surface));
   --shop-gold-ink: color-mix(in srgb, var(--accent) 65%, var(--ink));
