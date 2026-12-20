@@ -45,7 +45,7 @@ export function App() {
       ) : route === "/catalogo" ? (
         <CatalogPage data={data} whatsappUrl={whatsappUrl} navigate={navigate} addToCart={addToCart} />
       ) : (
-        <HomePage data={data} whatsappUrl={whatsappUrl} navigate={navigate} addToCart={addToCart} />
+        <HomePage data={data} whatsappUrl={whatsappUrl} navigate={navigate} />
       )}
       <Footer data={data} />
     </main>

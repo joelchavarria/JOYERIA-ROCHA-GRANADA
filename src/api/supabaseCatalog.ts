@@ -47,14 +47,23 @@ export async function loadSupabaseCatalog(url: string, publicKey: string): Promi
   });
   const productMap = new Map(((products.data ?? []) as ProductRow[]).map(product => [product.id, product]));
   const output: Product[] = [];
+  const withActiveVariants = new Set<string>();
   for (const variant of (variants.data ?? []) as VariantRow[]) {
     const product = productMap.get(variant.product_id);
     if (!product) continue;
+    withActiveVariants.add(product.id);
     const variantLabel = [variant.color, variant.size ? `Talla ${variant.size}` : null].filter(Boolean).join(" · ");
     const images = photoUrls.get(product.id) ?? [];
     output.push({ id: variant.id, variantId: variant.id, variantLabel, name: product.name, categoryId: product.category_id ?? "", price: variant.price_minor / minorUnitDivisor(variant.currency), currency: variant.currency, stock: variant.stock_quantity, madeToOrder: variant.made_to_order, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
   }
-  // Discard downloads belonging to a product with no active variants.
+  for (const product of productMap.values()) {
+    if (withActiveVariants.has(product.id)) continue;
+    const images = photoUrls.get(product.id) ?? [];
+    // Numeric placeholders keep the legacy catalog shape. inquiryOnly prevents
+    // displaying these values, filtering them as prices/stock, or placing orders.
+    output.push({ id: product.id, inquiryOnly: true, name: product.name, categoryId: product.category_id ?? "", price: 0, stock: 0, madeToOrder: false, material: product.material ?? "", featured: product.featured, imageUrl: images[0] ?? "", imageUrls: images, description: product.description });
+  }
+  // Release any downloaded objects that no longer belong to a visible product.
   const shown = new Set(output.flatMap(product => product.imageUrls ?? []));
   for (const urls of photoUrls.values()) for (const image of urls) if (!shown.has(image)) URL.revokeObjectURL(image);
   return { categories: ((categories.data ?? []) as CategoryRow[]).map(category => ({ id: category.id, name: category.name, description: "", order: category.sort_order })), products: output, contact: contact.error ? "" : whatsappUrl(contact.data).replace("https://wa.me/", "") };

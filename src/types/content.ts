@@ -11,6 +11,8 @@ export type Product = {
   variantLabel?: string;
   currency?: string;
   madeToOrder?: boolean;
+  /** Published presentation without a priced, active variant; never orderable. */
+  inquiryOnly?: boolean;
   imageUrls?: string[];
   name: string;
   categoryId: string;

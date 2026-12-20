@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 import type { Category, Product } from "../types/content";
 import { formatPrice } from "../domain/storefront";
 import { buildProductMessage } from "../domain/whatsapp";
+import { canAddToSelection } from "../domain/productAvailability";
 export function ProductCard({
   product,
   category,
@@ -43,22 +44,22 @@ export function ProductCard({
       <div className="product-body">
         <div className="product-kicker">
           <p>{category?.name ?? "Joyería"}</p>
-          <small>{product.stock > 0 ? `${product.stock} disp.` : product.madeToOrder !== false ? "Por encargo" : "Agotado"}</small>
+          <small>{product.inquiryOnly ? "Consultar disponibilidad" : product.stock > 0 ? `${product.stock} disp.` : product.madeToOrder !== false ? "Por encargo" : "Agotado"}</small>
         </div>
         <h3>{product.name}</h3>
         {product.variantLabel && <small className="variant-label">{product.variantLabel}</small>}
         <span>{product.description}</span>
         <dl className="product-specs">
-          <div>
+          {product.material && <div>
             <dt>Material</dt>
             <dd>{product.material}</dd>
-          </div>
+          </div>}
           <div>
             <dt>Precio</dt>
-            <dd>{formatPrice(product.price, product.currency)}</dd>
+            <dd>{product.inquiryOnly ? "Consultar precio" : formatPrice(product.price, product.currency)}</dd>
           </div>
         </dl>
-        <button className="cart-add" type="button" disabled={product.stock <= 0 && product.madeToOrder === false} onClick={() => addToCart(product)}>Agregar a mi selección</button>
+        {!product.inquiryOnly && <button className="cart-add" type="button" disabled={!canAddToSelection(product)} onClick={() => addToCart(product)}>Agregar a mi selección</button>}
         {whatsappUrl && <a href={`${whatsappUrl}?text=${message}`} target="_blank" rel="noreferrer">
           <MessageCircle size={18} aria-hidden="true" />
           Consultar

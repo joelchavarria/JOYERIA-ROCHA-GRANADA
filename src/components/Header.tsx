@@ -15,18 +15,17 @@ export function Header({
   return (
     <header className="topbar">
       <button className="brand" type="button" onClick={() => navigate("/")} aria-label="Joyería Rocha inicio">
-        <span className="brand-monogram">✧</span>
-        <span className="brand-name">JOYERÍA <strong>ROCHA</strong><small>GRANADA · NICARAGUA</small></span>
+        <img className="brand-logo" src="/brand/joyeria-rocha-logo.webp" alt="Joyería Rocha" width={104} height={104} />
       </button>
       <nav aria-label="Navegación principal">
-        <button className={route === "/" ? "active" : ""} type="button" onClick={() => navigate("/")}>
+        <button className={route === "/" ? "active" : ""} aria-current={route === "/" ? "page" : undefined} type="button" onClick={() => navigate("/")}>
           Inicio
         </button>
-        <button className={route === "/catalogo" ? "active" : ""} type="button" onClick={() => navigate("/catalogo")}>
+        <button className={route === "/catalogo" ? "active" : ""} aria-current={route === "/catalogo" ? "page" : undefined} type="button" onClick={() => navigate("/catalogo")}>
           Catálogo
         </button>
-        <button type="button" className={route === "/seleccion" ? "active" : ""} onClick={() => navigate("/seleccion")}>Selección ({cartCount})</button>
-        <a href="/#pagos">Pagos</a>
+        <button type="button" className={route === "/seleccion" ? "active" : ""} aria-current={route === "/seleccion" ? "page" : undefined} onClick={() => navigate("/seleccion")}>Selección ({cartCount})</button>
+        <a href="/#servicios">Servicios</a>
       </nav>
       <a className="icon-link" href={data.home.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
         <Instagram size={20} aria-hidden="true" />

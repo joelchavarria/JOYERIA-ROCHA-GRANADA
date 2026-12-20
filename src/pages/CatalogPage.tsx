@@ -6,6 +6,7 @@ import { formatPrice } from "../domain/storefront";
 import { catalogFilterReducer, initialCatalogFilters, normalize } from "../domain/catalog";
 import type { SortOption } from "../domain/catalog";
 import { ProductCard } from "../components/ProductCard";
+import { compareProductPrices, matchesAvailability, matchesPriceLimit } from "../domain/productAvailability";
 export function CatalogPage({
   data,
   whatsappUrl,
@@ -27,9 +28,10 @@ export function CatalogPage({
         .sort((a, b) => a.localeCompare(b)),
     [data.products],
   );
-  const currencies = useMemo(() => Array.from(new Set(data.products.map(product => product.currency ?? "USD"))), [data.products]);
+  const pricedProducts = useMemo(() => data.products.filter(product => !product.inquiryOnly), [data.products]);
+  const currencies = useMemo(() => Array.from(new Set(pricedProducts.map(product => product.currency ?? "USD"))), [pricedProducts]);
   const mixedCurrencies = currencies.length > 1;
-  const topPrice = useMemo(() => Math.ceil(Math.max(...data.products.map((product) => product.price), 0)), [data.products]);
+  const topPrice = useMemo(() => Math.ceil(Math.max(...pricedProducts.map((product) => product.price), 0)), [pricedProducts]);
   const effectiveMaxPrice = filters.maxPrice ?? topPrice;
 
   const filteredProducts = useMemo(() => {
@@ -41,19 +43,17 @@ export function CatalogPage({
       const matchesCategory = filters.activeCategory === "todos" || product.categoryId === filters.activeCategory;
       const matchesMaterial =
         filters.activeMaterial === "todos" || normalize(product.material).includes(normalize(filters.activeMaterial));
-      const matchesAvailability =
-        filters.availability === "todos" ||
-        (filters.availability === "disponible" ? product.stock > 0 : product.stock <= 0 && product.madeToOrder !== false);
-      return matchesQuery && matchesCategory && matchesMaterial && matchesAvailability && (mixedCurrencies || product.price <= effectiveMaxPrice);
+      return matchesQuery && matchesCategory && matchesMaterial && matchesAvailability(product, filters.availability)
+        && matchesPriceLimit(product, mixedCurrencies ? null : filters.maxPrice);
     });
 
     return [...nextProducts].sort((a, b) => {
-      if (!mixedCurrencies && filters.sort === "price-asc") return a.price - b.price;
-      if (!mixedCurrencies && filters.sort === "price-desc") return b.price - a.price;
+      if (!mixedCurrencies && filters.sort === "price-asc") return compareProductPrices(a, b, false);
+      if (!mixedCurrencies && filters.sort === "price-desc") return compareProductPrices(a, b, true);
       if (filters.sort === "name") return a.name.localeCompare(b.name);
       return Number(b.featured) - Number(a.featured) || b.stock - a.stock;
     });
-  }, [categoryById, data.products, effectiveMaxPrice, filters, mixedCurrencies]);
+  }, [categoryById, data.products, filters, mixedCurrencies]);
 
   const resetFilters = () => {
     dispatchFilters({ type: "reset" });
@@ -139,9 +139,15 @@ export function CatalogPage({
             >
               Por encargo
             </FilterButton>
+            {data.products.some(product => product.inquiryOnly) && <FilterButton
+              active={filters.availability === "consulta"}
+              onClick={() => dispatchFilters({ type: "availability", value: "consulta" })}
+            >
+              Por consultar
+            </FilterButton>}
           </FilterGroup>
 
-          {!mixedCurrencies && <label className="range-field">
+          {!mixedCurrencies && pricedProducts.length > 0 && <label className="range-field">
             <span>Precio máximo</span>
             <strong>{formatPrice(effectiveMaxPrice, currencies[0])}</strong>
             <input
@@ -172,8 +178,8 @@ export function CatalogPage({
                 onChange={(event) => dispatchFilters({ type: "sort", value: event.target.value as SortOption })}
               >
                 <option value="featured">Destacados primero</option>
-                <option disabled={mixedCurrencies} value="price-asc">Precio menor a mayor</option>
-                <option disabled={mixedCurrencies} value="price-desc">Precio mayor a menor</option>
+                <option disabled={mixedCurrencies || pricedProducts.length === 0} value="price-asc">Precio menor a mayor</option>
+                <option disabled={mixedCurrencies || pricedProducts.length === 0} value="price-desc">Precio mayor a menor</option>
                 <option value="name">Nombre A-Z</option>
               </select>
               <ChevronDown size={16} aria-hidden="true" />
