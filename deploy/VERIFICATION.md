@@ -35,3 +35,13 @@ Una prueba posterior creó desde el formulario del panel un producto temporal co
 El producto se publicó mediante el botón del panel. Un contexto anónimo de navegador verificó ambos precios, variantes y existencias y abrió las cuatro fotos de cada galería, todas decodificadas correctamente. El catálogo no tuvo desbordamiento horizontal a 390 ni 320 px; el panel también se revisó a 390 px. Se inspeccionaron las capturas de escritorio y móvil.
 
 No se enviaron solicitudes a WhatsApp. El producto, sus variantes, movimientos de prueba, cuatro archivos y cuenta administradora temporal se eliminaron; una consulta posterior confirmó cero productos y cuentas con los identificadores de esta prueba. No se alteraron productos ni cuentas de la dueña.
+
+## Catálogo real y nueva imagen de marca
+
+El commit `dcf05ca923c7859d1038101ed30ba1040873265a` se desplegó en Coolify; el despliegue terminó y la aplicación reportó `running:healthy`.
+
+Se crearon y conservaron dos productos solicitados por la tienda: «Aretes de corazón · tono dorado» y «Collar de corazón abierto · tono dorado», en las categorías Aretes y Collares. Cada uno tiene una fotografía real de la pieza en Storage, comprimida a WebP de 63.186 y 63.970 bytes respectivamente. Ambos quedaron publicados mediante el panel. No se inventaron precios, existencias ni materiales: se muestran como «Consultar precio» y «Consultar disponibilidad», sin botón para agregarlos a la selección. Al agregar variantes con precio e inventario podrán usarse en pedidos.
+
+La portada usa el collage proporcionado, sin recortarlo, y únicamente las secciones Quiénes somos y Servicios. Se incorporó el texto aprobado sobre pulseras, cadenas y aretes en oro y otros materiales. El logo proporcionado aparece en la navegación, favicon e iconos PWA. Se mantiene `#6E0B14` con fondos perla.
+
+Compilación, lint y 27 pruebas de dominio, pedidos y servidor aprobadas. Un navegador anónimo comprobó las dos fotografías, los textos de consulta, los filtros de disponibilidad y la ausencia de precios numéricos o botones de selección. La portada y el catálogo se verificaron a 1440, 390 y 320 px sin desbordamiento horizontal. La cuenta temporal usada para operar el panel se eliminó; los dos productos y sus fotos permanecen. Cero solicitudes a WhatsApp durante las comprobaciones.
