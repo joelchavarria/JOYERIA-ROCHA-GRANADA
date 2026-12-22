@@ -39,7 +39,7 @@ function messageForOrder(value: Attempt): string {
   const lines = result.lines.map(line => { totals.set(line.currency, (totals.get(line.currency) ?? 0n) + BigInt(line.unit_price_minor) * BigInt(line.quantity)); return `• ${line.product_name}${line.variant_label ? ` (${line.variant_label})` : ''} × ${line.quantity} — ${formattedMinor(line.unit_price_minor, line.currency)} c/u`; });
   return ['Hola Joyería Rocha, quisiera consultar mi solicitud:', `Referencia: ${result.reference}`, ...lines, `Total estimado: ${Array.from(totals, ([currency, amount]) => formattedMinor(amount.toString(), currency)).join(' + ')}`, `Nombre: ${payload.customerName}`, `Teléfono: ${payload.customerPhone}`, ...(payload.deliveryAddress ? [`Dirección: ${payload.deliveryAddress}`] : []), ...(payload.notes ? [`Notas: ${payload.notes}`] : []), 'Por favor confirmar disponibilidad, precio y opciones de pago.'].join('\n');
 }
-export function OrderForm({ cart, whatsappUrl, onLock }: { cart: CartItem[]; whatsappUrl: string; onLock: (locked: boolean) => void }) {
+export function OrderForm({ cart, whatsappUrl, onLock, onOrderSaved }: { cart: CartItem[]; whatsappUrl: string; onLock: (locked: boolean) => void; onOrderSaved?: () => void }) {
   const [snapshot, setSnapshot] = useState<Attempt | null>(attempt); const [customerName, setName] = useState(attempt?.payload.customerName ?? ''); const [phone, setPhone] = useState(attempt?.payload.customerPhone ?? ''); const [address, setAddress] = useState(attempt?.payload.deliveryAddress ?? ''); const [notes, setNotes] = useState(attempt?.payload.notes ?? '');
   const [token, setToken] = useState(''); const [error, setError] = useState(''); const [sending, setSending] = useState(false); const inFlight = useRef(false);
   const [online, setOnline] = useState(navigator.onLine);
@@ -76,6 +76,9 @@ export function OrderForm({ cart, whatsappUrl, onLock }: { cart: CartItem[]; wha
       if (!isOrderResponse(data)) throw new Error('Unexpected response');
       const completed = { ...current, result: data };
       if (!saveAttempt(completed)) { attempt = completed; window.removeEventListener('beforeunload', warning); }
+      // The order is now idempotently persisted in Supabase. Clear this cart so
+      // a successful purchase never remains as if it were still pending.
+      onOrderSaved?.();
       setSnapshot(completed);
     } catch { setError(orderFailureMessage()); }
     finally { window.clearTimeout(timeout); setToken(''); try { if (widgetId.current && api.current) api.current.reset(widgetId.current); } finally { inFlight.current = false; setSending(false); } }

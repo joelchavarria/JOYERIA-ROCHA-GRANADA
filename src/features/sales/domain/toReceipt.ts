@@ -16,7 +16,7 @@ function amount(value: number | string): bigint {
 export function toReceipt(sale: SaleRecord, rows: SaleLineRecord[], payments: SalePaymentRecord[], store: StoreReceiptRecord | null): ReceiptDocument {
   if (!store?.business_name.trim()) throw new Error('Configura primero el nombre del negocio en Ajustes.');
   const document: ReceiptDocument = {
-    business: { name: store.business_name.trim(), logoUrl: ROCHA_BRAND.logoUrl, address: store.address?.trim() || undefined, contact: store.whatsapp?.trim() || undefined },
+    business: { name: store.business_name.trim(), logoUrl: store.logo_url || ROCHA_BRAND.logoUrl, address: store.address?.trim() || undefined, contact: store.whatsapp?.trim() || undefined },
     sale: {
       reference: sale.reference, createdAt: sale.created_at, currency: sale.currency, status: sale.status,
       customerName: sale.customer_name || undefined, customerPhone: sale.customer_phone || undefined, customerAddress: sale.delivery_address || undefined,

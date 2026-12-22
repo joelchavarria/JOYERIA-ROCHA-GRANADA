@@ -1,4 +1,5 @@
 import { ShoppingBag } from "lucide-react";
+import { useStoreBranding } from "../features/branding/hooks/useStoreBranding";
 import { BrandLogo } from "./BrandLogo";
 import type { Route } from "../domain/storefront";
 export function Header({
@@ -10,9 +11,10 @@ export function Header({
   navigate: (route: Route) => void;
   cartCount: number;
 }) {
+  const brand = useStoreBranding();
   return (
     <header className="topbar">
-      <button className="brand" type="button" onClick={() => navigate("/")} aria-label="Joyería Rocha inicio">
+      <button className="brand" type="button" onClick={() => navigate("/")} aria-label={`${brand.name} inicio`}>
         <BrandLogo className="brand-logo" />
       </button>
       <nav aria-label="Navegación principal">

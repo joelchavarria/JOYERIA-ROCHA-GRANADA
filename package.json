@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "create:sheet": "node scripts/create-sheet-workbook.mjs",
     "test:receipts": "node --test src/features/sales/domain/*.test.mjs src/receipts/pdf/*.test.mjs",
-    "test": "node --test src/domain/*.test.mjs src/order/*.test.mjs src/admin/*.test.mjs src/features/sales/domain/*.test.mjs src/receipts/pdf/*.test.mjs deploy/server.test.mjs supabase/functions/create-order/handler.test.mjs",
+    "test": "node --test src/domain/*.test.mjs src/order/*.test.mjs src/admin/*.test.mjs src/features/sales/domain/*.test.mjs src/features/branding/admin/*.test.mjs src/receipts/pdf/*.test.mjs deploy/server.test.mjs supabase/functions/create-order/handler.test.mjs",
     "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {

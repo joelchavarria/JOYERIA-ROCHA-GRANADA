@@ -13,7 +13,7 @@ export function useReceiptDownload(receipt: ReceiptDocument) {
     busy.current = true; setDownloading(true); setDownloadError('');
     try {
       const [{ createReceiptPdf }, { receiptLogoPng }] = await Promise.all([import('../pdf/createReceiptPdf'), import('../pdf/logo')]);
-      const logo = await receiptLogoPng();
+      const logo = await receiptLogoPng(receipt.business.logoUrl);
       if (!active.current) return;
       const bytes = createReceiptPdf(receipt, logo);
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));

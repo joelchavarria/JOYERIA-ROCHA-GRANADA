@@ -70,11 +70,12 @@ def valid_host(host):
 
 def main():
     parser = argparse.ArgumentParser(description='Crear administrador de Joyería Rocha sin revelar la contraseña.')
-    parser.add_argument('--host', required=True, help='Usuario y dirección SSH del servidor')
+    parser.add_argument('--host', help='Usuario y dirección SSH del servidor')
+    parser.add_argument('--local', action='store_true', help='Ejecutar directamente en el servidor de Coolify, sin SSH')
     parser.add_argument('--email', required=True, help='Correo de la cuenta administradora')
     args = parser.parse_args()
-    if not valid_host(args.host) or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', args.email) or len(args.email) > 254:
-        parser.error('Indica un destino SSH y un correo válidos.')
+    if args.local == bool(args.host) or (args.host and not valid_host(args.host)) or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', args.email) or len(args.email) > 254:
+        parser.error('Indica exactamente --local o un destino SSH válido, además de un correo válido.')
     if not sys.stdin.isatty():
         parser.error('Ejecuta este comando directamente en una Terminal interactiva.')
     try:
@@ -85,9 +86,12 @@ def main():
             return 1
         payload = json.dumps({'email': args.email, 'password': password})
         del password, confirmation
-        # The script travels as a command argument; the password travels only on stdin.
-        result = subprocess.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10',args.host,
-                                 'python3 -c ' + shlex.quote(REMOTE)], input=payload, text=True, timeout=60)
+        # The password travels only on stdin. In local mode no network or SSH is used.
+        if args.local:
+            result = subprocess.run(['python3', '-c', REMOTE], input=payload, text=True, timeout=60)
+        else:
+            result = subprocess.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=10',args.host,
+                                     'python3 -c ' + shlex.quote(REMOTE)], input=payload, text=True, timeout=60)
         return result.returncode
     except (EOFError, KeyboardInterrupt):
         print('\nOperación cancelada. Si ya se había iniciado el alta, comprueba la cuenta antes de reintentar.', file=sys.stderr)

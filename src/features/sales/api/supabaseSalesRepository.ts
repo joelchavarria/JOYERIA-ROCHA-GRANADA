@@ -2,6 +2,7 @@ import { adminClient } from '../../../lib/supabase/adminClient';
 import { validateReceipt } from '../../../receipts/document';
 import { toReceipt } from '../domain/toReceipt';
 import { PaymentRegistrationError } from '../domain/payments';
+import { brandingImageUrl } from '../../branding/domain/branding';
 import type { SaleLineRecord, SalePaymentHistoryRecord, SaleRecord, SalesRepository, SaleSummary } from '../domain/types';
 
 function client() {
@@ -15,13 +16,15 @@ async function loadSale(id: string, signal: AbortSignal) {
     database.from('sales').select('id,reference,created_at,currency,status,customer_name,customer_phone,delivery_address').eq('id', id).abortSignal(signal).single(),
     database.from('sale_lines').select('id,product_name,variant_label,quantity,unit_price_minor', { count: 'exact' }).eq('sale_id', id).order('id').abortSignal(signal),
     database.from('payments').select('id,amount_minor,status,method,reference,created_at', { count: 'exact' }).eq('sale_id', id).order('created_at').abortSignal(signal),
-    database.from('store_settings').select('business_name,address,whatsapp').abortSignal(signal).maybeSingle(),
+    database.from('store_settings').select('business_name,address,whatsapp,logo_path').abortSignal(signal).maybeSingle(),
   ]);
   if (sale.error || lines.error || payments.error || store.error || !sale.data || lines.count !== lines.data?.length || payments.count !== payments.data?.length) {
     throw new Error('No se pudo cargar el detalle completo. Comprueba tu conexión y permisos e inténtalo otra vez.');
   }
   const records = payments.data as SalePaymentHistoryRecord[];
-  const document = toReceipt(sale.data as SaleRecord, lines.data as SaleLineRecord[], records, store.data);
+  const document = toReceipt(sale.data as SaleRecord, lines.data as SaleLineRecord[], records, store.data && {
+    ...store.data, logo_url: brandingImageUrl(store.data.logo_path, 'logo', import.meta.env.VITE_SUPABASE_URL ?? ''),
+  });
   return { sale: sale.data as SaleRecord, records, document };
 }
 

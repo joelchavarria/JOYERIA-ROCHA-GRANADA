@@ -31,7 +31,7 @@ export function CartPage({ cart, setCart, navigate, whatsappUrl, catalogUnavaila
     {!catalogUnavailable && cart.length > 0 && <><p role="status" aria-live="polite"><m.strong key={totalText} initial={reducedMotion ? false : { opacity: 0.6 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}>Total estimado: {totalText}</m.strong></p><p>Los precios y la disponibilidad se confirman con la tienda.</p>
       {!displayForm && whatsappUrl && <><p>Puedes consultar estas piezas directamente con la tienda; se abrirá WhatsApp para que revises y envíes el mensaje.</p><a className="primary-action compact" href={`${whatsappUrl}?text=${message}`} target="_blank" rel="noreferrer">Consultar carrito por WhatsApp ↗</a></>}
     </>}
-    {displayForm && <OrderForm cart={cart} whatsappUrl={whatsappUrl} onLock={setLocked} />}
+    {displayForm && <OrderForm cart={cart} whatsappUrl={whatsappUrl} onLock={setLocked} onOrderSaved={() => setCart([])} />}
     <button className="primary-action compact" type="button" onClick={() => navigate('/catalogo')}>Seguir viendo el catálogo</button>
   </section>;
 }

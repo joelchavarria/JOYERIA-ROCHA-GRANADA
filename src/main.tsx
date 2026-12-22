@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { SharedMotionProvider } from "./components/motion/SharedMotionProvider";
+import { StoreBrandingProvider } from "./features/branding/components/StoreBrandingProvider";
 import "./brand.css";
 import "./ui.css";
 import "./styles.css";
@@ -20,4 +21,4 @@ if (isManagement) {
     });
   }
 }
-createRoot(document.getElementById("root")!).render(<StrictMode><SharedMotionProvider><Suspense fallback={<main className="loading" role="status"><span>{isManagement ? 'Cargando administración…' : 'Cargando tienda…'}</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></SharedMotionProvider></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><SharedMotionProvider><StoreBrandingProvider><Suspense fallback={<main className="loading" role="status"><span>{isManagement ? 'Cargando administración…' : 'Cargando tienda…'}</span></main>}>{isManagement ? <AdminApp /> : <App />}</Suspense></StoreBrandingProvider></SharedMotionProvider></StrictMode>);

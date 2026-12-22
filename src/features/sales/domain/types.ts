@@ -23,7 +23,7 @@ export type PaymentAttempt = {
   amountMinor: number; method: PaymentMethod; reference: string | null;
 };
 export type PaymentFormInput = { amount: string; method: PaymentMethod; reference: string };
-export type StoreReceiptRecord = { business_name: string; address: string | null; whatsapp: string | null };
+export type StoreReceiptRecord = { business_name: string; address: string | null; whatsapp: string | null; logo_url?: string };
 
 /** The UI depends on this contract; Supabase is an adapter, not a UI concern. */
 export interface SalesRepository {

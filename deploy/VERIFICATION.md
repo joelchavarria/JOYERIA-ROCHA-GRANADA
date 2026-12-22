@@ -102,3 +102,17 @@ La prueba de producción creó un único pedido controlado de C$420 y su venta d
 La limpieza transaccional retiró exclusivamente pedido, venta, movimientos y referencias de la prueba, revirtió solo su descuento y eliminó el operador temporal. Una consulta independiente confirmó precios NIO 20.000/22.000 en unidades menores, seis unidades por variante, dos movimientos iniciales intactos, cero pedidos/ventas de esa prueba y cero administradores temporales activos. Los productos y sus fotos permanecieron publicados. Salud final HTTP: `ok`. No se enviaron mensajes ni solicitudes a WhatsApp.
 
 Evidencias locales: `outputs/verification/receipt-real-results.txt`, `receipt-real-pixel7.pdf`, `receipt-real-preview-pixel7-total.png`, `receipt-final-database.json`, `shared-ui-live-results.json` y `footer-live-final-320.png`.
+
+## Registro de pagos en efectivo y transferencia
+
+Coolify desplegó `f49beb3` con ejecución `79mkgiywyzmgphnjvz3qco7q`, finalizada y aplicación `running:healthy`. La migración `202612190014_sale_payments.sql` se aplicó manualmente con respaldo previo y verificación de todos los hashes anteriores. Su RPC exige administración autorizada, serializa pagos por venta, rechaza importes superiores al saldo y devuelve el mismo pago para una solicitud ya completada. No actualiza inventario, líneas ni estados de ventas.
+
+Pasaron lint, compilación con Supabase habilitado y 71 pruebas unitarias/de servidor. Las pruebas PostgreSQL en una base temporal comprobaron permisos, RLS, reintentos concurrentes, conflictos de claves, montos inválidos, rechazos sin registros parciales e inventario exactamente igual antes/después de los pagos. La base temporal se eliminó.
+
+El panel conserva el intento por usuario antes de enviar la petición. La prueba local Chrome Pixel 7 simuló pérdida de respuesta después de registrar cada pago: efectivo C$200 y transferencia C$220. Tras desconexión y recarga, el reintento reutilizó la misma clave y contenido; también funcionó con saldo cero después del pago final. Cuatro solicitudes produjeron solo dos pagos. Los PDF descargados mostraron Pendiente/saldo C$220 y Pagado/saldo C$0.
+
+La prueba en producción creó un único pedido controlado de C$420 y lo convirtió en venta. El pedido mantuvo seis unidades de cada producto; confirmar la venta dejó cinco y exactamente dos movimientos de -1. Desde el panel móvil se registraron efectivo C$200 y transferencia C$220, sin mover inventario de nuevo. Los dos PDF descargados incluyeron nombre, dirección, logo, artículos y saldos correctos. Repetir ambos pagos después de llegar a saldo cero devolvió sus IDs originales. Un pago adicional de C$1 fue rechazado. Se revisó además la presentación a 320 px.
+
+La limpieza retiró únicamente pedido, venta, dos pagos, movimientos y referencias identificados de la prueba, restauró su descuento y eliminó el operador temporal. La consulta independiente confirmó seis unidades por variante, dos movimientos iniciales conservados, cero pagos y cero pedidos controlados restantes. No se enviaron mensajes ni solicitudes a WhatsApp.
+
+Evidencias locales: `outputs/verification/payment-real-results.txt`, `payment-real-pending.pdf`, `payment-real-paid.pdf` y `payment-local-results.txt`. La revisión móvil se realizó en Chrome con emulación táctil, no en un teléfono físico.
