@@ -17,7 +17,7 @@ export function CartPage({ cart, setCart, navigate, whatsappUrl, catalogUnavaila
   const totals = new Map<string, number>();
   cart.forEach(({ product, quantity }) => { const code = product.currency ?? 'USD'; totals.set(code, (totals.get(code) ?? 0) + product.price * quantity); });
   const totalText = Array.from(totals, ([code, amount]) => money(amount, code)).join(' + ');
-  const message = encodeURIComponent(['Hola Joyería Rocha, quisiera consultar estas piezas:', ...cart.map(({ product, quantity }) => `• ${product.name}${product.variantLabel ? ` (${product.variantLabel})` : ''} × ${quantity} — ${money(product.price * quantity, product.currency ?? 'USD')}`), `Total estimado: ${totalText}`, '¿Me confirman disponibilidad y opciones de pago?'].join('\n'));
+  const message = encodeURIComponent(['*CONSULTA DE PRODUCTOS*', 'Hola Joyería Rocha 👋', '', '*DETALLE*', ...cart.flatMap(({ product, quantity }, index) => [`${index + 1}. ${product.name}`, ...(product.variantLabel ? [`   Variante: ${product.variantLabel}`] : []), `   Cantidad: ${quantity} · Precio: ${money(product.price * quantity, product.currency ?? 'USD')}`]), '', `*TOTAL ESTIMADO:* ${totalText}`, '', '¿Podrían confirmar disponibilidad y opciones de pago?'].join('\n'));
   const canRequest = orderConfigured && cart.length > 0 && cart.every(item => !!item.product.variantId);
   const displayForm = canRequest || (orderConfigured && hasOrderAttempt());
   return <section className="section cart-page"><p className="eyebrow">Tus piezas favoritas</p><h1>Mi carrito</h1>
