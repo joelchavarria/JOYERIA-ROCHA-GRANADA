@@ -241,3 +241,17 @@ body main.admin-shell {
 .admin-order-tabs button span { display: inline-grid; min-width: 24px; min-height: 24px; place-items: center; border-radius: 999px; background: var(--rocha-soft); color: var(--rocha-ink); font-size: 12px; }
 .admin-order-tabs button.is-active { border-bottom-color: var(--rocha-primary); color: var(--rocha-primary); }
 .admin-order-tabs button.is-active span { background: var(--rocha-primary); color: #fff; }
+
+/* Dialogs render in a portal outside .admin-shell; keep their form controls aligned. */
+.rocha-admin-dialog { --dialog-ink: #321c25; --dialog-muted: #6b4e58; --dialog-primary: #6e0b14; --dialog-line: #d9c8c8; color: var(--dialog-ink); }
+.rocha-admin-dialog form { display: grid; gap: 16px; margin: 4px 0 0; }
+.rocha-admin-dialog form h3 { margin: 4px 0 0; color: var(--dialog-ink); font-size: 1rem; }
+.rocha-admin-dialog form label { display: grid; gap: 7px; color: var(--dialog-ink); font-size: 13px; font-weight: 600; }
+.rocha-admin-dialog form label > input:not([type='checkbox']), .rocha-admin-dialog form label > select, .rocha-admin-dialog form label > textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--dialog-line); border-radius: 8px; background: #fff; color: var(--dialog-ink); font: inherit; font-weight: 400; }
+.rocha-admin-dialog form label > textarea { min-height: 104px; resize: vertical; }
+.rocha-admin-dialog form label:has(input[type='checkbox']) { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.rocha-admin-dialog form label input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--dialog-primary); }
+.rocha-admin-dialog form > button { justify-self: start; min-height: 44px; padding: 10px 16px; border: 1px solid var(--dialog-primary); border-radius: 8px; background: var(--dialog-primary); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+.rocha-admin-dialog form > button:disabled { opacity: .55; cursor: not-allowed; }
+.rocha-admin-dialog .admin-new-photos { margin-top: 4px; }
+@media (max-width: 600px) { .rocha-admin-dialog { max-width: calc(100% - 1rem); padding: 20px; } .rocha-admin-dialog form { gap: 14px; } }
