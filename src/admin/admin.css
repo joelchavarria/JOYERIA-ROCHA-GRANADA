@@ -118,6 +118,16 @@ body main.admin-shell {
 .admin-shell .admin-empty p { max-width: 38ch; font-size: 12px; }
 .admin-shell .admin-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .admin-shell .admin-product-filters { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(180px, .8fr); gap: 16px; grid-column: 1 / -1; padding: 16px; border: 1px solid var(--admin-line); border-radius: 10px; background: var(--admin-soft); }
+.admin-shell .admin-product-picker { position: relative; grid-column: 1 / -1; z-index: 2; }
+.admin-shell .admin-product-picker-input { display: flex; gap: 8px; align-items: center; }
+.admin-shell .admin-product-picker-input input { flex: 1; }
+.admin-shell .admin-product-picker-input .admin-picker-clear { flex: 0 0 auto; margin: 0; background: var(--admin-surface); color: var(--admin-primary); border-color: var(--admin-line); }
+.admin-shell .admin-product-picker-results { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: 300px; overflow-y: auto; padding: 6px; border: 1px solid var(--admin-line); border-radius: 10px; background: var(--admin-surface); box-shadow: 0 12px 30px #321c2530; }
+.admin-shell .admin-product-picker-results button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--admin-line); border-radius: 6px; background: transparent; color: var(--admin-ink); text-align: left; font-weight: 500; }
+.admin-shell .admin-product-picker-results button:last-child { border-bottom: 0; }
+.admin-shell .admin-product-picker-results button:hover, .admin-shell .admin-product-picker-results button[aria-selected='true'] { background: var(--admin-soft); color: var(--admin-primary); }
+.admin-shell .admin-product-picker-results button small { flex: 0 0 auto; color: var(--admin-muted); font-size: 11px; font-weight: 500; }
+.admin-shell .admin-product-picker-results > p { padding: 10px 12px; margin: 0; }
 .admin-shell .admin-catalog-heading, .admin-shell .admin-catalog-tabs, .admin-shell .admin-catalog-tab-content, .admin-shell .admin-product-actions { grid-column: 1 / -1; }
 .admin-shell .admin-catalog-heading { display: flex; justify-content: space-between; align-items: center; }
 .admin-shell .admin-catalog-heading h2 { margin-bottom: 2px; }
