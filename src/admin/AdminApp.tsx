@@ -10,6 +10,8 @@ import { InventoryHistory } from './InventoryHistory';
 import { StoreSettings } from './StoreSettings';
 import { BrandLogo } from '../components/BrandLogo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog';
+import { Toaster, toast } from 'sonner';
+import { AdminConfirmDialog } from './AdminConfirmDialog';
 import './admin.css';
 
 type Variant = { id: string; product_id: string; color: string | null; size: string | null; stock_quantity: number; price_minor: number; currency: string; active: boolean; products: { name: string } | null };
@@ -41,9 +43,10 @@ export function AdminApp() {
   const [catalogVersion, setCatalogVersion] = useState(0);
   const [catalogBusy, setCatalogBusy] = useState(false);
   const [catalogPhotosPending, setCatalogPhotosPending] = useState(false);
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; confirmLabel: string; action: () => void } | null>(null);
   function logout() {
     if (busy || catalogBusy) return;
-    if (catalogPhotosPending && !window.confirm('Hay fotos seleccionadas sin terminar de guardar. Si cierras sesión perderás esa selección. ¿Cerrar sesión?')) return;
+    if (catalogPhotosPending) { setConfirmation({ title: 'Cerrar sesión', description: 'Hay fotos seleccionadas sin terminar de guardar. Si cierras sesión perderás esa selección.', confirmLabel: 'Cerrar sesión', action: () => void adminClient?.auth.signOut() }); return; }
     void adminClient?.auth.signOut();
   }
   const [section, setSection] = useState<AdminSection>('overview');
@@ -52,6 +55,7 @@ export function AdminApp() {
   const activeVariants = variants.filter(variant => variant.active);
   const lowStock = activeVariants.filter(variant => variant.stock_quantity <= 3).sort((a, b) => a.stock_quantity - b.stock_quantity);
   const availableUnits = activeVariants.reduce((total, variant) => total + variant.stock_quantity, 0);
+  useEffect(() => { setMessage(''); }, [section]);
   const selectVariant = <label>Pieza o variante<select value={selected} onChange={event => setSelected(event.target.value)}><option value="">Selecciona una pieza</option>{variants.map(variant => <option key={variant.id} value={variant.id}>{describe(variant)} — {variant.stock_quantity} disponibles</option>)}</select></label>;
   useEffect(() => { const update = () => setOnline(navigator.onLine); window.addEventListener('online', update); window.addEventListener('offline', update); return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); }; }, []);
   useEffect(() => {
@@ -86,7 +90,7 @@ export function AdminApp() {
         setMessage('Los datos cambiaron en otra sesión. Actualizamos la información para que la revises antes de volver a intentarlo.'); return;
       }
       if (error) { setMessage('No se confirmó la operación. Puedes reintentarla con la misma referencia; verifica permisos, datos y conexión.'); return; }
-      localStorage.removeItem(pendingKey); setPending(null); setMessage('Operación registrada correctamente.'); setCatalogVersion(value => value + 1); await refresh();
+      localStorage.removeItem(pendingKey); setPending(null); setMessage(operation.name === 'save_product' ? 'Producto guardado correctamente.' : 'Operación registrada correctamente.'); toast.success(operation.name === 'save_product' ? 'Producto guardado' : 'Operación completada'); setCatalogVersion(value => value + 1); await refresh();
     } catch { setMessage('No se pudo confirmar la operación. Reintenta con la misma referencia cuando haya conexión.'); }
     finally { setBusy(false); }
   }
@@ -105,7 +109,7 @@ export function AdminApp() {
     if (!selected || !Number.isSafeInteger(n) || n < 1 || n > 999999) { setMessage('Selecciona una variante y una cantidad válida.'); return; }
     start('register_quick_sale', { p_lines: [{ variant_id: selected, quantity: n }] }, `Venta rápida · ${n} unidad(es)`);
   }
-  return <main className={`admin-shell${session ? '' : ' admin-shell-login'}`}>
+  return <main className={`admin-shell${session ? '' : ' admin-shell-login'}`}><Toaster position="top-right" richColors closeButton />
     <header className="admin-topbar"><a className="admin-brand" href="/" aria-label={`${brand.name}, ver tienda`}><BrandLogo className="admin-brand-logo" size={64} /><span className="admin-brand-copy"><strong>{brand.name}</strong><small>ADMINISTRACIÓN</small></span></a><div className="admin-topbar-actions"><span className={`admin-connection${online ? '' : ' offline'}`}><i />{online ? 'En línea' : 'Sin conexión'}</span><a href="/" target="_blank" rel="noreferrer">Ver tienda <ArrowUpRight size={15} /></a>{session && <button className="admin-mobile-signout" type="button" aria-label="Cerrar sesión" disabled={busy || catalogBusy} onClick={logout}><LogOut size={18} /></button>}</div></header>
     <div className="admin-layout">
       {session && <aside className="admin-sidebar"><p className="admin-nav-label">TU NEGOCIO</p><nav aria-label="Administración">{sections.map(item => <button key={item.id} type="button" className={section === item.id ? 'is-active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => setSection(item.id)}><item.icon size={19} strokeWidth={1.7} /><span>{item.label}</span>{section === item.id && <span className="admin-nav-dot" />}</button>)}</nav><div className="admin-sidebar-footer"><div className="admin-account"><span className="admin-avatar">{(session.user.email?.[0] ?? 'R').toUpperCase()}</span><div><strong>Mi cuenta</strong><small>{session.user.email}</small></div></div><button className="admin-signout" type="button" disabled={busy || catalogBusy} onClick={logout}><LogOut size={16} />Cerrar sesión</button></div></aside>}
@@ -114,7 +118,7 @@ export function AdminApp() {
         {!online && <p className="admin-notice" role="status">Sin conexión. Conéctate para consultar o registrar cambios.</p>}
         {message && <p className="admin-notice" role="status">{message}</p>}
         {!adminClient ? <section><h1>Configuración pendiente</h1><p>El panel aún no está conectado al servicio de la tienda.</p></section> : loadingSession ? <p role="status">Comprobando sesión…</p> : !session ? <section className="admin-login-card"><BrandLogo className="admin-login-logo" size={96} /><p className="admin-eyebrow">BIENVENIDA A TU ESPACIO</p><h1>El cuidado de tu negocio,<br />en un solo lugar.</h1><p>Ingresa a la administración de {brand.name}.</p><form onSubmit={login} aria-busy={busy}><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.com" /></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Tu contraseña" /></label><button disabled={!online || busy}>{busy ? 'Ingresando…' : 'Ingresar al panel'}<ArrowRight size={17} /></button></form><p className="admin-login-footnote">Acceso exclusivo para cuentas autorizadas.</p></section> : <>
-          {pending && <section className="admin-pending" aria-busy={busy}><h2>Operación por confirmar</h2><p>{pending.description}</p><p>Comprueba el historial o reintenta para confirmar el resultado sin repetir el movimiento.</p><details><summary>Ver referencia</summary><p>{pending.id}</p></details><button type="button" disabled={!online || busy || pending.actor !== session.user.id} onClick={() => void run(pending)}>Reintentar operación</button><button className="admin-button-secondary" type="button" disabled={busy} onClick={() => { if (window.confirm('Descarta solo después de verificar que la operación no se registró. Si se registró, crear otra puede duplicarla. ¿Descartar?')) { localStorage.removeItem(pendingKey); setPending(null); } }}>Descartar referencia</button></section>}
+          {pending && <section className="admin-pending" aria-busy={busy}><h2>Operación por confirmar</h2><p>{pending.description}</p><p>Comprueba el historial o reintenta para confirmar el resultado sin repetir el movimiento.</p><details><summary>Ver referencia</summary><p>{pending.id}</p></details><button type="button" disabled={!online || busy || pending.actor !== session.user.id} onClick={() => void run(pending)}>Reintentar operación</button><button className="admin-button-secondary" type="button" disabled={busy} onClick={() => setConfirmation({ title: 'Descartar referencia', description: 'Hazlo solo después de verificar que la operación no se registró. Si ya se registró, crear otra podría duplicarla.', confirmLabel: 'Descartar referencia', action: () => { localStorage.removeItem(pendingKey); setPending(null); } })}>Descartar referencia</button></section>}
           <div hidden={section !== 'overview'} data-admin-panel="overview">
             <div className="admin-stat-grid"><article className="admin-stat"><span><Gem size={19} />Variantes activas</span><strong>{inventoryLoaded ? activeVariants.length : '—'}</strong><p>Opciones disponibles en tu colección</p></article><article className="admin-stat"><span><PackageCheck size={19} />Unidades en inventario</span><strong>{inventoryLoaded ? availableUnits.toLocaleString('es-NI') : '—'}</strong><p>Existencias de las variantes activas</p></article><article className="admin-stat"><span><CircleAlert size={19} />Por reponer</span><strong>{inventoryLoaded ? lowStock.length : '—'}</strong><p>Variantes con 3 unidades o menos</p></article></div>
             <section className="admin-welcome"><div><p className="admin-eyebrow">CADA DETALLE CUENTA</p><h2>Tu próxima venta<br />empieza con una pieza.</h2><p>Organiza tu colección, revisa los pedidos y mantén tus existencias al día.</p><button type="button" onClick={() => setSection('products')}><Plus size={17} />Gestionar productos</button></div><BrandLogo className="admin-welcome-logo" size={124} /></section>
@@ -125,6 +129,7 @@ export function AdminApp() {
           <div hidden={section !== 'orders'} data-admin-panel="orders"><OrdersPanel online={online} busy={busy || !!pending || catalogBusy} version={catalogVersion} start={start} /></div>
           <div hidden={section !== 'sales'} data-admin-panel="sales"><section className="admin-quick-sale"><div><p className="admin-eyebrow">VENTA EN TIENDA</p><h2>Venta rápida</h2><p>Registra una venta presencial. Al confirmar, se descontarán las unidades del inventario.</p></div><form onSubmit={sale}>{selectVariant}<label>Cantidad<input type="number" min="1" max="999999" required value={quantity} onChange={e => setQuantity(e.target.value)} /></label><button disabled={!online || busy || !!pending || catalogBusy}>Registrar venta</button></form></section><SalesPanel key={session.user.id} actorId={session.user.id} online={online} version={catalogVersion} /></div>
           <div hidden={section !== 'settings'} data-admin-panel="settings"><StoreSettings online={online} /></div>
+          <AdminConfirmDialog open={!!confirmation} onOpenChange={open => { if (!open) setConfirmation(null); }} title={confirmation?.title ?? ''} description={confirmation?.description ?? ''} confirmLabel={confirmation?.confirmLabel ?? 'Confirmar'} onConfirm={() => { const action = confirmation?.action; setConfirmation(null); action?.(); }} />
         </>}
         <footer className="admin-footer">Joyería Rocha <span>Hecho para cuidar cada detalle.</span></footer>
       </div>

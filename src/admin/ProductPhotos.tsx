@@ -67,7 +67,7 @@ export function ProductPhotos({ productId, productName, status, hasActiveVariant
     finally { setUploading(false); }
   }
   return <div className="admin-photos"><div className="admin-product-steps" aria-label="Proceso del producto"><span>1 · Datos</span><span className="is-active">2 · Fotos</span><span>3 · Publicar</span></div><div className="admin-photo-title-row"><div><p className="admin-eyebrow">PASO 2 DE 3</p><h3>Fotos del producto</h3></div><span className="admin-status-pill">{status === 'published' ? 'Publicado' : 'Borrador'}</span></div><p>Una foto principal hace que tu pieza destaque. Puedes añadir hasta cuatro; se comprimen automáticamente y la primera será la portada.</p>
-    {error && <p className="admin-notice" role="status">{error}</p>}{remoteConflict && <><p role="status">Las fotos cambiaron en otra sesión. Tus cambios locales siguen sin guardar.</p><button type="button" disabled={!online || busy || uploading || loading} onClick={() => void acceptRemote()}>Cargar versión actual</button></>}{loading ? <p>Cargando fotos…</p> : <>
+    {error && <p className="admin-notice" role="status">{error}</p>}{remoteConflict && <><p role="status">Las fotos cambiaron en otra sesión. Tus cambios locales siguen sin guardar.</p><button type="button" disabled={!online || busy || uploading || loading} onClick={() => setConfirmation({ kind: 'remote' })}>Cargar versión actual</button></>}{loading ? <p>Cargando fotos…</p> : <>
       <label className="admin-remote-photo-picker"><ImagePlus size={24} aria-hidden="true" /><strong>{paths.length >= 4 ? 'Máximo de 4 fotos alcanzado' : 'Añadir fotos del producto'}</strong><small>JPEG, PNG o WebP · hasta 4 fotos · la primera será la portada</small><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || uploading || !online || !!remoteConflict || paths.length >= 4} onChange={event => { void upload(event.target.files); event.target.value = ''; }} /></label>{uploading && <p>Comprimiendo y subiendo fotos…</p>}
       {paths.length === 0 && <p>No hay fotos registradas para este producto.</p>}
       <ol>{paths.map((path, index) => <li key={path}><PhotoPreview path={path} /><span>Foto {index + 1}{index === 0 ? ' · principal' : ''}</span><button type="button" disabled={busy || uploading || !online || index === 0} onClick={() => move(index, -1)}>Subir posición</button><button type="button" disabled={busy || uploading || !online || index === paths.length - 1} onClick={() => move(index, 1)}>Bajar posición</button><button type="button" disabled={busy || uploading || !online} onClick={() => dispatch({ type: 'remove', path })}>Quitar de la lista</button></li>)}</ol>
@@ -79,7 +79,7 @@ export function ProductPhotos({ productId, productName, status, hasActiveVariant
     </>}
     <AdminConfirmDialog
       open={confirmation?.kind === 'remote'}
-      onOpenChange={open => { if (!open) setConfirmation(null); }}
+      onOpenChange={(open: boolean) => { if (!open) setConfirmation(null); }}
       title="Cargar fotos guardadas"
       description="Se descartarán los cambios de fotos sin guardar y se cargará la versión actual del servidor."
       confirmLabel="Cargar versión actual"
@@ -88,7 +88,7 @@ export function ProductPhotos({ productId, productName, status, hasActiveVariant
     />
     <AdminConfirmDialog
       open={confirmation?.kind === 'publication'}
-      onOpenChange={open => { if (!open) setConfirmation(null); }}
+      onOpenChange={(open: boolean) => { if (!open) setConfirmation(null); }}
       title={confirmation?.publish ? 'Publicar producto' : 'Ocultar producto'}
       description={confirmation?.publish ? 'El producto quedará visible en el catálogo para tus clientes.' : 'El producto dejará de mostrarse en el catálogo, pero conservará sus datos.'}
       confirmLabel={confirmation?.publish ? 'Publicar producto' : 'Ocultar producto'}

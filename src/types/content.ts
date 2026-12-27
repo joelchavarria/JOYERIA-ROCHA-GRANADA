@@ -18,6 +18,7 @@ export type Product = {
   inquiryOnly?: boolean;
   imageUrls?: string[];
   name: string;
+  productCode?: string;
   categoryId: string;
   price: number;
   stock: number;

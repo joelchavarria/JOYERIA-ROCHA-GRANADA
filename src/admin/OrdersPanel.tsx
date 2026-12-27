@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminClient } from '../lib/supabase/adminClient';
 import { displayMinor, minorInteger } from '../domain/money';
 import { customerWhatsappUrl } from './whatsapp';
+import { AdminConfirmDialog } from './AdminConfirmDialog';
 
 type OrderLine = { id: string; product_name: string; variant_label: string; quantity: number; unit_price_minor: number | string; currency: string };
 type Order = { id: string; reference: string; customer_name: string; customer_phone: string; delivery_address: string | null; notes: string | null; status: string; created_at: string; order_request_lines: OrderLine[] };
@@ -27,6 +28,7 @@ export function OrdersPanel({ online, busy, version, start }: { online: boolean;
   const [orders, setOrders] = useState<Order[]>([]); const [loading, setLoading] = useState(false); const [error, setError] = useState('');
   const [tab, setTab] = useState<'pending' | 'attending' | 'completed'>('pending');
   const [linkedSales, setLinkedSales] = useState<Map<string, string>>(new Map());
+  const [confirmation, setConfirmation] = useState<{ title: string; description: string; confirmLabel: string; action: () => void } | null>(null);
   const refresh = useCallback(async () => {
     if (!adminClient || !online) return;
     setLoading(true); setError('');
@@ -62,11 +64,12 @@ export function OrdersPanel({ online, busy, version, start }: { online: boolean;
       <dl><dt>Cliente</dt><dd>{order.customer_name}</dd><dt>Teléfono</dt><dd>{order.customer_phone}</dd>{order.delivery_address && <><dt>Dirección</dt><dd>{order.delivery_address}</dd></>}{order.notes && <><dt>Observaciones</dt><dd>{order.notes}</dd></>}</dl>
       {customerWhatsappUrl(order.customer_phone, order.reference) ? <a href={customerWhatsappUrl(order.customer_phone, order.reference) ?? undefined} target="_blank" rel="noreferrer">Contactar por WhatsApp ↗</a> : <p>Para abrir WhatsApp, el teléfono debe incluir el código internacional, por ejemplo +505.</p>}
       {order.order_request_lines.length > 0 && <><ul>{order.order_request_lines.map(line => <li key={line.id}>{line.product_name}{line.variant_label ? ` · ${line.variant_label}` : ''} · {line.quantity} × {money(line.unit_price_minor, line.currency)}</li>)}</ul><p>Total estimado: {totals(order.order_request_lines).join(' + ')}</p></>}
-      {order.status === 'confirmed' && !linkedSales.has(order.id) && <><p>Registrar la venta conservará los precios de esta solicitud y descontará el inventario disponible. Si una pieza se hace por encargo, primero debes ingresar las unidades al inventario.</p><button type="button" disabled={!online || busy || loading} onClick={() => { if (window.confirm('¿Registrar esta solicitud como venta y descontar sus unidades del inventario?')) start('convert_order_to_sale', { p_order_id: order.id }, `Registrar venta de solicitud ${order.reference}`); }}>Confirmar venta y descontar inventario</button></>}
+      {order.status === 'confirmed' && !linkedSales.has(order.id) && <><p>Registrar la venta conservará los precios de esta solicitud y descontará el inventario disponible. Si una pieza se hace por encargo, primero debes ingresar las unidades al inventario.</p><button type="button" disabled={!online || busy || loading} onClick={() => setConfirmation({ title: 'Registrar venta', description: 'Se conservarán los precios de esta solicitud y se descontarán las unidades disponibles del inventario.', confirmLabel: 'Confirmar venta', action: () => start('convert_order_to_sale', { p_order_id: order.id }, `Registrar venta de solicitud ${order.reference}`) })}>Confirmar venta y descontar inventario</button></>}
       {linkedSales.has(order.id) && <p>Venta vinculada: {linkedSales.get(order.id) === 'completed' ? 'registrada; el inventario ya fue descontado' : 'cancelada'}.</p>}
       {(transitions[order.status] ?? []).map(next => <button key={next} type="button" disabled={!online || busy || loading || (next === 'completed' && linkedSales.get(order.id) !== 'completed')} onClick={() => { if (next === 'cancelled') { const text = linkedSales.get(order.id) === 'completed' ? 'Esta solicitud tiene una venta registrada. Cancelar la solicitud NO anula la venta ni devuelve inventario. ¿Continuar?' : '¿Cancelar esta solicitud? No podrá volver a activarse desde el panel.'; if (!window.confirm(text)) return; } start('set_order_status', { p_order_id: order.id, p_expected_status: order.status, p_status: next }, `Solicitud ${order.reference}: ${statusNames[next]}`); }}>{statusNames[next]}</button>)}
       {order.status === 'confirmed' && linkedSales.get(order.id) !== 'completed' && <p>Para finalizar, debe existir una venta completada vinculada a esta solicitud.</p>}
     </article>)}
     <p>Se muestran hasta 100 solicitudes recientes. Si otro usuario cambia una solicitud, actualiza la lista antes de intentarlo de nuevo.</p>
+    <AdminConfirmDialog open={!!confirmation} onOpenChange={open => { if (!open) setConfirmation(null); }} title={confirmation?.title ?? ''} description={confirmation?.description ?? ''} confirmLabel={confirmation?.confirmLabel ?? 'Confirmar'} onConfirm={() => { const action = confirmation?.action; setConfirmation(null); action?.(); }} destructive />
   </section>;
 }

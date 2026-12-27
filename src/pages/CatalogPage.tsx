@@ -45,7 +45,7 @@ export function CatalogPage({
     const cleanQuery = normalize(filters.query);
     const nextProducts = data.products.filter((product) => {
       const category = categoryById.get(product.categoryId);
-      const searchable = normalize(`${product.name} ${product.variantLabel ?? ""} ${product.material} ${product.description} ${category?.name ?? ""}`);
+      const searchable = normalize(`${product.name} ${product.productCode ?? ""} ${product.variantLabel ?? ""} ${product.material} ${product.description} ${category?.name ?? ""}`);
       const matchesQuery = cleanQuery ? searchable.includes(cleanQuery) : true;
       const matchesCategory = filters.activeCategory === "todos" || product.categoryId === filters.activeCategory;
       const matchesMaterial =
