@@ -25,6 +25,7 @@ function totals(lines: OrderLine[]): string[] {
 type Start = (name: 'set_order_status' | 'convert_order_to_sale', args: Record<string, unknown>, description: string) => void;
 export function OrdersPanel({ online, busy, version, start }: { online: boolean; busy: boolean; version: number; start: Start }) {
   const [orders, setOrders] = useState<Order[]>([]); const [loading, setLoading] = useState(false); const [error, setError] = useState('');
+  const [tab, setTab] = useState<'pending' | 'attending' | 'completed'>('pending');
   const [linkedSales, setLinkedSales] = useState<Map<string, string>>(new Map());
   const refresh = useCallback(async () => {
     if (!adminClient || !online) return;
@@ -46,10 +47,17 @@ export function OrdersPanel({ online, busy, version, start }: { online: boolean;
     finally { setLoading(false); }
   }, [online]);
   useEffect(() => { void refresh(); }, [refresh, version]);
+  const groups = {
+    pending: orders.filter(order => order.status === 'requested'),
+    attending: orders.filter(order => ['in_conversation', 'confirmed'].includes(order.status)),
+    completed: orders.filter(order => ['completed', 'cancelled'].includes(order.status)),
+  };
+  const visibleOrders = groups[tab];
   return <section><h2>Solicitudes de pedidos</h2><p>Las solicitudes aparecen aquí antes de que el cliente abra WhatsApp. Confirmar el pedido no descuenta existencias; el inventario se descuenta al confirmar la venta.</p><button type="button" disabled={!online || loading} onClick={() => void refresh()}>Actualizar solicitudes</button>
+    <div className="admin-order-tabs" role="tablist" aria-label="Estado de los pedidos"><button type="button" role="tab" aria-selected={tab === 'pending'} className={tab === 'pending' ? 'is-active' : ''} onClick={() => setTab('pending')}>Pendientes <span>{groups.pending.length}</span></button><button type="button" role="tab" aria-selected={tab === 'attending'} className={tab === 'attending' ? 'is-active' : ''} onClick={() => setTab('attending')}>Atendiendo <span>{groups.attending.length}</span></button><button type="button" role="tab" aria-selected={tab === 'completed'} className={tab === 'completed' ? 'is-active' : ''} onClick={() => setTab('completed')}>Finalizados <span>{groups.completed.length}</span></button></div>
     {error && <p className="admin-notice" role="status">{error}</p>}
-    {loading ? <p>Cargando solicitudes…</p> : !error && orders.length === 0 ? <p>No hay solicitudes disponibles para esta cuenta.</p> : null}
-    {orders.map(order => <article className="admin-order" key={order.id}>
+    {loading ? <p>Cargando solicitudes…</p> : !error && visibleOrders.length === 0 ? <p className="admin-empty">No hay pedidos en esta pestaña.</p> : null}
+    {visibleOrders.map(order => <article className="admin-order" key={order.id}>
       <h3>Solicitud {order.reference}</h3><p>{dateLabel(order.created_at)} · {statusNames[order.status] ?? order.status}</p>
       <dl><dt>Cliente</dt><dd>{order.customer_name}</dd><dt>Teléfono</dt><dd>{order.customer_phone}</dd>{order.delivery_address && <><dt>Dirección</dt><dd>{order.delivery_address}</dd></>}{order.notes && <><dt>Observaciones</dt><dd>{order.notes}</dd></>}</dl>
       {customerWhatsappUrl(order.customer_phone, order.reference) ? <a href={customerWhatsappUrl(order.customer_phone, order.reference) ?? undefined} target="_blank" rel="noreferrer">Contactar por WhatsApp ↗</a> : <p>Para abrir WhatsApp, el teléfono debe incluir el código internacional, por ejemplo +505.</p>}

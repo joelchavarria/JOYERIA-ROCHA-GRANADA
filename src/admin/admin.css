@@ -236,3 +236,8 @@ body main.admin-shell {
 .admin-movement-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
 .admin-movement-actions button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--rocha-line); border-radius: 999px; background: var(--rocha-soft); color: var(--rocha-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .admin-movement-actions button.is-active { border-color: var(--rocha-primary); background: var(--rocha-primary); color: #fff; }
+.admin-order-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 20px 0; padding-bottom: 4px; border-bottom: 1px solid var(--rocha-line); }
+.admin-order-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--rocha-muted); font: inherit; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.admin-order-tabs button span { display: inline-grid; min-width: 24px; min-height: 24px; place-items: center; border-radius: 999px; background: var(--rocha-soft); color: var(--rocha-ink); font-size: 12px; }
+.admin-order-tabs button.is-active { border-bottom-color: var(--rocha-primary); color: var(--rocha-primary); }
+.admin-order-tabs button.is-active span { background: var(--rocha-primary); color: #fff; }
