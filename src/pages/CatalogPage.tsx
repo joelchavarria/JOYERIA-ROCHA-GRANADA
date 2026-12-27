@@ -80,6 +80,10 @@ export function CatalogPage({
         <p>
           Explora nuestra selección y encuentra una pieza para cada ocasión.
         </p>
+        <div className="catalog-collection-links" aria-label="Explorar colecciones">
+          <button type="button" className={filters.activeCategory === "todos" ? "active" : ""} onClick={() => dispatchFilters({ type: "category", value: "todos" })}>Ver toda la colección</button>
+          {data.categories.slice(0, 4).map(category => <button key={category.id} type="button" className={filters.activeCategory === category.id ? "active" : ""} onClick={() => dispatchFilters({ type: "category", value: category.id })}>{category.name}</button>)}
+        </div>
       </section>
 
       <section className="catalog-layout">
