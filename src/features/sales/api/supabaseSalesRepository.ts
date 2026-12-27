@@ -3,7 +3,7 @@ import { validateReceipt } from '../../../receipts/document';
 import { toReceipt } from '../domain/toReceipt';
 import { PaymentRegistrationError } from '../domain/payments';
 import { brandingImageUrl } from '../../branding/domain/branding';
-import type { SaleLineRecord, SalePaymentHistoryRecord, SaleRecord, SalesRepository, SaleSummary } from '../domain/types';
+import type { SaleExportRecord, SaleLineRecord, SalePaymentHistoryRecord, SaleRecord, SalesRepository, SaleSummary } from '../domain/types';
 
 function client() {
   if (!adminClient) throw new Error('La administración no está conectada.');
@@ -33,6 +33,14 @@ export const salesRepository: SalesRepository = {
     const result = await client().from('sales').select('id,reference,created_at,currency,status,customer_name').order('created_at', { ascending: false }).limit(100).abortSignal(signal);
     if (result.error) throw new Error('No se pudieron consultar las ventas. Comprueba tu conexión y permisos.');
     return (result.data ?? []) as SaleSummary[];
+  },
+  async exportRows(from, to, signal) {
+    let query = client().from('sales').select('id,reference,created_at,currency,status,customer_name,delivery_address,sale_lines(product_name,variant_label,quantity,unit_price_minor),payments(amount_minor,status,method)').order('created_at', { ascending: true }).abortSignal(signal);
+    if (from) query = query.gte('created_at', from);
+    if (to) query = query.lt('created_at', to);
+    const result = await query;
+    if (result.error) throw new Error('No se pudieron consultar las ventas del periodo seleccionado.');
+    return (result.data ?? []) as unknown as SaleExportRecord[];
   },
   async receipt(id, signal) {
     return (await loadSale(id, signal)).document;
